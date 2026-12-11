@@ -391,6 +391,8 @@ const apiBranch = require('../backend/api_branch');
 const apiReportIssue = require('../backend/api_report_problem');
 const apiFamiliasRouter = require('../backend/api_familias');
 const apiAsignarFamiliaRouter = require('../backend/api_asignar_familia');
+const apiPersonasRouter = require('../backend/api_personas');
+const apiInfoMatriculaRouter = require('../backend/api_info_matricula');
 
 
 // Usar el Router de Entradas para todas las rutas que comienzan con /api
@@ -408,6 +410,8 @@ app.use('/api', apiBranch);
 app.use('/api', apiReportIssue);
 app.use('/api', apiFamiliasRouter);
 app.use('/api', apiAsignarFamiliaRouter);
+app.use('/api', apiPersonasRouter);
+app.use('/api', apiInfoMatriculaRouter);
 
 
 // Ruta para la página "hello world" (index.html)

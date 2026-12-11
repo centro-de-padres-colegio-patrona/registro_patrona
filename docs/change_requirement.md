@@ -1,6 +1,6 @@
-#F001: Crear el esquema de datos para completar los documentos de matricula
+# F001: Crear el esquema de datos para completar los documentos de matricula
 
-##Requirement:
+## Requirement:
 Este requerimiento se implementa en el branch tenant, por lo tanto los cambios se agregan en un branch a partir de 'tenant' el pull request es hacia 'tenant'
 En la carpeta assets/docs_matricula se encuentran cinco documentos docx. Se deen analizar y obtener todos los campos que se deben completar. Luego se debe determinar que campos piden la misma informacion y crear las colecciones en la base de datos. 
 Crear la coleccion 'personas'. En esta coleccion debe tener los campos:
@@ -30,5 +30,22 @@ Se debe integrar las nuevas api_***.js en src/server.js, siguiendo el patron de 
 
 
 
-## Status:
-Pending
+## Checklist:
+Implementation Status: Merged
+Manual Test Status: Pending
+
+
+# F002: Crear formulario de matricula
+
+Implementar en un nuevo archivo: views/form_matricula.html, el cual permite crear y actualizar todos los datos correspondiente a F001. 
+El formulario de matricula debe tener el aspecto que usa views/mis_datos.html
+
+Ademas, crear en docs/ los documentos de especificaciones de diseno de cada implementacion.
+
+Finalmente, actualizar la seccion ## Checklist de F002
+
+## Checklist:
+Implementation Status: Pending
+Manual Test Status: Pending
+
+

@@ -169,9 +169,6 @@
             <div class="form-field"><label for="comprobante-folio">Folio</label><input id="comprobante-folio"></div>
           </div>
         </div>
-      </section>
-
-      <section>
         <div class="section-header"><span class="section-icon">🩺</span><h2>Ficha de salud</h2></div>
         <div class="form-card">
           <div class="check-grid">
@@ -219,7 +216,6 @@
             <div class="form-field"><label for="fecha-firma-salud">Fecha de firma</label><input id="fecha-firma-salud" type="date"></div>
           </div>
         </div>
-      </section>
           </div>
         </div>
         <button type="button" class="btn" id="add-student">+ Agregar estudiante</button>
@@ -378,7 +374,14 @@
     const optionalValue = (selector) => value(selector) || null;
     const dateValue = (selector) => value(selector) || null;
     const studentCards = () => $$('.student-card', $('#students-list'));
-    const studentField = (card, id) => card.querySelector(`[data-student-field="${id}"]`);
+    const studentField = (card, id) => {
+      const field = card.querySelector(`[data-student-field="${id}"]`);
+      if (!field) {
+        console.error('[form_matricula] Campo de estudiante no encontrado:', { studentKey: card.dataset.key, field: id });
+        throw new Error(`No se encontró el campo de estudiante "${id}".`);
+      }
+      return field;
+    };
     const studentValue = (card, id) => studentField(card, id).value.trim();
     const studentOptionalValue = (card, id) => studentValue(card, id) || null;
     const studentDateValue = (card, id) => studentValue(card, id) || null;
@@ -404,6 +407,10 @@
         const baseId = label.dataset.studentFor || label.htmlFor;
         label.dataset.studentFor = baseId;
         label.htmlFor = `${baseId}-${key}`;
+      });
+      console.debug('[form_matricula] Campos de estudiante inicializados:', {
+        studentKey: key,
+        fields: card.querySelectorAll('[data-student-field]').length,
       });
       card.querySelectorAll('.add-repeat').forEach((button) => {
         const baseList = button.dataset.studentList || button.dataset.list;
@@ -591,10 +598,11 @@
           ficha_id: card.dataset.fichaId || null,
           data: personData(card),
           fields: Object.fromEntries(
-            $$('[data-student-field], [data-health]', card)
+            $$('[data-student-field], [data-health], [data-field]', card)
               .filter((input) => ['INPUT', 'SELECT', 'TEXTAREA'].includes(input.tagName))
               .map((input) => [
-                input.dataset.studentField ? `field:${input.dataset.studentField}` : `health:${input.dataset.health}`,
+                input.dataset.studentField ? `field:${input.dataset.studentField}`
+                  : input.dataset.health ? `health:${input.dataset.health}` : `declaration:${input.dataset.field}`,
                 readValue(input),
               ])
           ),
@@ -712,8 +720,9 @@
           if (input && id !== 'select-matricula' && !input.closest('.student-card')) {
             if (input.type === 'checkbox') input.checked = Boolean(fieldValue);
             else input.value = fieldValue == null ? '' : fieldValue;
-          } else if (studentField(studentCards()[0], id)) {
-            const field = studentField(studentCards()[0], id);
+          } else {
+            const field = studentCards()[0].querySelector(`[data-student-field="${CSS.escape(id)}"]`);
+            if (!field) return;
             if (field.type === 'checkbox') field.checked = Boolean(fieldValue);
             else field.value = fieldValue == null ? '' : fieldValue;
           }
@@ -731,8 +740,10 @@
             Object.entries(item.fields || {}).forEach(([key, fieldValue]) => {
               const [kind, name] = key.split(':', 2);
               const input = kind === 'health'
-                ? card.querySelector(`[data-health="${name}"]`)
-                : studentField(card, name);
+                ? card.querySelector(`[data-health="${CSS.escape(name)}"]`)
+                : kind === 'declaration'
+                  ? card.querySelector(`[data-field="${CSS.escape(name)}"]`)
+                  : card.querySelector(`[data-student-field="${CSS.escape(name)}"]`);
               if (!input) return;
               if (input.type === 'checkbox') input.checked = Boolean(fieldValue);
               else input.value = fieldValue == null ? '' : fieldValue;

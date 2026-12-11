@@ -98,3 +98,39 @@ Las listas de convivientes y contactos reciben IDs únicos al inicializar cada e
 ## Checklist
 Implementation Status: Implemented (branch B003-error-form-matricula)
 Manual Test Status: Pending
+
+
+# B003-002:
+
+## Descripcion:
+Al hacer click en la opcion Formulario de Matricula en el panel lateral izquierdo, aparece el siguiente mensaje: 
+Complete los datos del estudiante, sus apoderados y los antecedentes requeridos para la matrícula.
+
+No fue posible cargar el formulario: Cannot set properties of null (setting 'value')
+Cannot set properties of null (setting 'value')
+
+Los mensajes de log de consola del formulario:
+authenticated:295 cargarContenido: url= form_matricula.html?id_organizacion=cpa_patrona emailUsuario= l.herreramena@gmail.com
+form_matricula.html?id_organizacion=cpa_patrona&user_email=l.herreramena%40gmail.com:1402 [form_matricula] Inicializando formulario: {organization: 'cpa_patrona'}
+form_matricula.html?id_organizacion=cpa_patrona&user_email=l.herreramena%40gmail.com:1414 [form_matricula] Datos iniciales cargados: {personas: 0, matriculas: 0}
+form_matricula.html?id_organizacion=cpa_patrona&user_email=l.herreramena%40gmail.com:1429 [form_matricula] Error de inicialización: TypeError: Cannot set properties of null (setting 'value')
+    at set (form_matricula.html?id_organizacion=cpa_patrona&user_email=l.herreramena%40gmail.com:1129:65)
+    at populateHealth (form_matricula.html?id_organizacion=cpa_patrona&user_email=l.herreramena%40gmail.com:1130:7)
+    at initializeStudentCard (form_matricula.html?id_organizacion=cpa_patrona&user_email=l.herreramena%40gmail.com:450:9)
+    at initialize (form_matricula.html?id_organizacion=cpa_patrona&user_email=l.herreramena%40gmail.com:1418:9)
+initialize @ form_matricula.html?id_organizacion=cpa_patrona&user_email=l.herreramena%40gmail.com:1429
+await in initialize
+(anonymous) @ form_matricula.html?id_organizacion=cpa_patrona&user_email=l.herreramena%40gmail.com:1474
+
+Buscar solucion al problema. Agregar mensajes de logs a console.
+
+## Solución
+Se corrigió el anidamiento HTML para que la ficha de salud pertenezca a cada estudiante. Sus campos se inicializan, duplican, restauran y guardan de forma independiente. La consola identifica el estudiante y el campo cuando falta un campo obligatorio.
+
+También se corrigió una falla similar en los borradores: las declaraciones de cada estudiante ahora se conservan al restaurarlos. Los borradores anteriores siguen siendo compatibles.
+
+La prueba de regresión se ejecuta con `node --test tests/form_matricula.test.js` y requiere Chrome (`google-chrome` o la ruta indicada en `CHROME_BIN`).
+
+## Checklist
+Implementation Status: Implemented (branch B003-002-error-form-matricula)
+Manual Test Status: Pending

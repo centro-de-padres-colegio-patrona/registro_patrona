@@ -20,6 +20,7 @@ async function lauch_test_api(delay_ms = 500, url_server = 'http://localhost:500
 
   if (config_env.TEST_API_ENABLE_SMOKE_TESTS && config_env.TEST_API_ENABLE_SMOKE_TESTS === 'true') {
   test_array.push({test_fn: test_api_db_connection, delay: delay_ms, arguments: db_uri});
+  test_array.push({test_fn: test_api_matricula_f001, delay: delay_ms, arguments: url_server});
   test_array.push({test_fn: test_api_perfiles, delay: delay_ms, arguments: url_server});
   test_array.push({test_fn: test_api_curso, delay: delay_ms, arguments: url_server});
   test_array.push({test_fn: test_api_email_update, delay: delay_ms, arguments: url_server});
@@ -1722,6 +1723,150 @@ async function test_api_enviar_entradas_huilen(url_server = 'http://localhost:50
     } catch (error) {
         console.error(`${tag} Error durante la prueba:`, error);
     }
+}
+
+async function test_api_matricula_f001(url_server = 'http://localhost:5001') {
+  const tag = 'test F001 /api/personas y /api/info_matricula';
+  const id_organizacion = `smoke_f001_${Date.now()}`;
+  const personas = [];
+  const registros = [];
+  let passed = false;
+
+  const request = async (method, url, payload) => {
+    const response = await fetch(`${url_server}${url}`, {
+      method,
+      headers: {
+        'Content-Type': 'application/json',
+        'x-api-key': SECRET_API_KEY,
+      },
+      ...(payload ? { body: JSON.stringify(payload) } : {}),
+    });
+    const result = await response.json();
+    if (!response.ok) {
+      throw new Error(`${method} ${url} devolvió ${response.status}: ${JSON.stringify(result)}`);
+    }
+    return result;
+  };
+
+  try {
+    const estudiante = await request('POST', '/api/personas', {
+      id_organizacion,
+      nombre_completo: 'Smoke F001 Estudiante',
+      tipo_persona: 'estudiante',
+      rut: '11.111.111-1',
+    });
+    personas.push(estudiante._id);
+
+    const apoderado = await request('POST', '/api/personas', {
+      id_organizacion,
+      nombre_completo: 'Smoke F001 Apoderado',
+      tipo_persona: 'apoderado',
+      email: 'smoke-f001@example.invalid',
+      relaciones: [{
+        nombre_completo: estudiante.nombre_completo,
+        tipo_relacion: 'hijo',
+        es_apoderado: false,
+      }],
+    });
+    personas.push(apoderado._id);
+    await request('PUT', `/api/personas/${estudiante._id}`, {
+      id_organizacion,
+      telefono: '+56900000000',
+    });
+    const personasEncontradas = await request(
+      'GET',
+      `/api/personas?id_organizacion=${encodeURIComponent(id_organizacion)}&rut=11.111.111-1`
+    );
+    if (personasEncontradas.length !== 1) throw new Error('No se pudo consultar la persona creada.');
+
+    const matricula = await request('POST', '/api/info_matricula/matriculas', {
+      id_organizacion,
+      id_estudiante: estudiante._id,
+      id_responsable_legal: apoderado._id,
+      anio_escolar: 2027,
+      curso: '1M',
+      contactos_emergencia: [{
+        prioridad: 1,
+        nombre_completo: apoderado.nombre_completo,
+        relacion: 'madre',
+        telefono: '+56900000000',
+      }],
+    });
+    registros.push(['matriculas', matricula._id]);
+
+    const fichaSalud = await request('POST', '/api/info_matricula/fichas_salud', {
+      id_organizacion,
+      id_matricula: matricula._id,
+      id_estudiante: estudiante._id,
+      seguro_salud_privado: false,
+      cobertura_salud: 'Fonasa',
+      autoriza_uso_en_emergencia: true,
+    });
+    registros.push(['fichas_salud', fichaSalud._id]);
+
+    const comprobante = await request('POST', '/api/info_matricula/comprobantes_cheques', {
+      id_organizacion,
+      anio_escolar: 2027,
+      id_matriculas: [matricula._id],
+      alumnos: [{ id_estudiante: estudiante._id, nombre_completo: estudiante.nombre_completo, curso: '1M' }],
+      total_cheques: 1,
+      cheques: [{ mes: 'Marzo', monto: 124000 }],
+    });
+    registros.push(['comprobantes_cheques', comprobante._id]);
+
+    await request('PUT', `/api/info_matricula/matriculas/${matricula._id}`, {
+      id_organizacion,
+      curso: '1M-A',
+    });
+    await request('PUT', `/api/info_matricula/fichas_salud/${fichaSalud._id}`, {
+      id_organizacion,
+      centro_traslado_emergencia: 'Centro de salud de prueba',
+    });
+    await request('PUT', `/api/info_matricula/comprobantes_cheques/${comprobante._id}`, {
+      id_organizacion,
+      monto_total: 124000,
+    });
+
+    const matriculasEncontradas = await request(
+      'GET',
+      `/api/info_matricula/matriculas?id_organizacion=${encodeURIComponent(id_organizacion)}&id_estudiante=${encodeURIComponent(estudiante._id)}`
+    );
+    if (matriculasEncontradas.length !== 1 || matriculasEncontradas[0].curso !== '1M-A') {
+      throw new Error('No se pudo consultar o actualizar la matrícula.');
+    }
+    passed = true;
+  } catch (error) {
+    console.error(`${tag} Error:`, error);
+  } finally {
+    const cleanupErrors = [];
+    for (const [recurso, id] of registros.reverse()) {
+      try {
+        await request(
+          'DELETE',
+          `/api/info_matricula/${recurso}/${id}?id_organizacion=${encodeURIComponent(id_organizacion)}`
+        );
+      } catch (error) {
+        cleanupErrors.push(error);
+      }
+    }
+    for (const id of personas.reverse()) {
+      try {
+        await request(
+          'DELETE',
+          `/api/personas/${id}?id_organizacion=${encodeURIComponent(id_organizacion)}`
+        );
+      } catch (error) {
+        cleanupErrors.push(error);
+      }
+    }
+    if (cleanupErrors.length) {
+      passed = false;
+      cleanupErrors.forEach(error => console.error(`${tag} Error limpiando datos temporales:`, error));
+    }
+  }
+
+  test_result_array[tag] = passed ? 'pass' : 'fail';
+  await log_result(tag, test_result_array[tag]);
 }
 
 module.exports.lauch_test_api = lauch_test_api;

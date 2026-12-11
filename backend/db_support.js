@@ -319,6 +319,157 @@ const correosTipoSchema = new mongoose.Schema({
     tipo_attachment: { type: String, required: true},
 });
 
+const personaRelacionSchema = new mongoose.Schema({
+  nombre_completo: { type: String, required: true, trim: true },
+  tipo_relacion: { type: String, required: true, enum: ['padre', 'madre', 'familiar', 'apoderado', 'hijo'] },
+  es_apoderado: { type: Boolean, default: false },
+}, { _id: false });
+
+const domicilioPersonaSchema = new mongoose.Schema({
+  calle: { type: String, trim: true },
+  numero: { type: String, trim: true },
+  casa: { type: String, trim: true },
+  departamento: { type: String, trim: true },
+  comuna: { type: String, trim: true },
+}, { _id: false });
+
+const personaSchema = new mongoose.Schema({
+  id_organizacion: { type: String, required: true, index: true },
+  nombre_completo: { type: String, required: true, trim: true },
+  tipo_persona: { type: String, required: true, enum: ['apoderado', 'estudiante', 'familiar'] },
+  email: { type: String, trim: true, lowercase: true },
+  rut: { type: String, trim: true },
+  fecha_nacimiento: Date,
+  telefono: { type: String, trim: true },
+  domicilio: domicilioPersonaSchema,
+  profesion_actividad: { type: String, trim: true },
+  lugar_trabajo: { type: String, trim: true },
+  telefono_trabajo: { type: String, trim: true },
+  relaciones: { type: [personaRelacionSchema], default: [] },
+}, {
+  timestamps: { createdAt: 'fecha_creacion', updatedAt: 'fecha_actualizacion' },
+});
+
+const personaVinculoSchema = new mongoose.Schema({
+  persona_id: { type: mongoose.Schema.Types.ObjectId, ref: 'Persona' },
+  nombre_completo: { type: String, required: true, trim: true },
+  tipo_relacion: { type: String, trim: true },
+}, { _id: false });
+
+const contactoEmergenciaSchema = new mongoose.Schema({
+  prioridad: { type: Number, required: true, min: 1, max: 4 },
+  persona_id: { type: mongoose.Schema.Types.ObjectId, ref: 'Persona' },
+  nombre_completo: { type: String, required: true, trim: true },
+  relacion: { type: String, trim: true },
+  telefono: { type: String, trim: true },
+  celular: { type: String, trim: true },
+}, { _id: false });
+
+const matriculaSchema = new mongoose.Schema({
+  id_organizacion: { type: String, required: true, index: true },
+  id_estudiante: { type: mongoose.Schema.Types.ObjectId, ref: 'Persona', required: true },
+  anio_escolar: { type: Number, required: true },
+  curso: { type: String, trim: true },
+  edad_al_31_03: { type: Number, min: 0 },
+  colegio_procedencia: { type: String, trim: true },
+  diagnostico_relevante: { type: String, trim: true },
+  personas_con_quien_vive: { type: [personaVinculoSchema], default: [] },
+  contactos_emergencia: { type: [contactoEmergenciaSchema], default: [] },
+  id_responsable_legal: { type: mongoose.Schema.Types.ObjectId, ref: 'Persona' },
+  id_segundo_progenitor: { type: mongoose.Schema.Types.ObjectId, ref: 'Persona' },
+  id_apoderado_suplente: { type: mongoose.Schema.Types.ObjectId, ref: 'Persona' },
+  contrato: {
+    fecha_firma: Date,
+    fecha_inicio_vigencia: Date,
+    fecha_termino_vigencia: Date,
+  },
+  declaraciones: {
+    acepta_reglamentos: Boolean,
+    autoriza_uso_datos_personales: Boolean,
+    autoriza_mandato_cobranza: Boolean,
+    presenta_resolucion_juzgado_familia: Boolean,
+    autoriza_uso_ficha_en_emergencia: Boolean,
+    certifica_aptitud_educacion_fisica: Boolean,
+    autoriza_actividades_deportivas: Boolean,
+  },
+  comprobante_matricula: {
+    id_apoderado: { type: mongoose.Schema.Types.ObjectId, ref: 'Persona' },
+    fecha_entrega: Date,
+    folio: { type: String, trim: true },
+  },
+}, { timestamps: { createdAt: 'fecha_creacion', updatedAt: 'fecha_actualizacion' } });
+
+const fichaSaludSchema = new mongoose.Schema({
+  id_organizacion: { type: String, required: true, index: true },
+  id_matricula: { type: mongoose.Schema.Types.ObjectId, ref: 'Matricula', required: true },
+  id_estudiante: { type: mongoose.Schema.Types.ObjectId, ref: 'Persona', required: true },
+  condiciones_medicas: {
+    procesos_inflamatorios_o_infecciones: Boolean,
+    alergias: {
+      presenta: Boolean,
+      detalle: { type: String, trim: true },
+      manifestacion: { type: String, trim: true },
+    },
+    disminucion_agudeza_visual: Boolean,
+    hipoacusia: Boolean,
+    convulsiones: Boolean,
+    dificultades_osteo_articulares: { presenta: Boolean, detalle: { type: String, trim: true } },
+    dificultades_neuromusculares: { presenta: Boolean, detalle: { type: String, trim: true } },
+    diabetes: Boolean,
+    cardiopatias: Boolean,
+    asma: Boolean,
+    otras_enfermedades: { type: String, trim: true },
+    fracturas_recientes: Boolean,
+    esguinces_o_luxaciones_recientes: Boolean,
+    otras_lesiones_recientes: { type: String, trim: true },
+    intervenciones_quirurgicas: { type: String, trim: true },
+    otra_situacion_medica: { type: String, trim: true },
+  },
+  seguro_salud_privado: Boolean,
+  centro_convenio: { type: String, trim: true },
+  centro_traslado_emergencia: { type: String, trim: true },
+  cobertura_salud: { type: String, enum: ['Fonasa', 'Isapre'] },
+  rut_firmante: { type: String, trim: true },
+  id_apoderado_firmante: { type: mongoose.Schema.Types.ObjectId, ref: 'Persona' },
+  fecha_firma: Date,
+  declaracion_veracidad: Boolean,
+  autoriza_uso_en_emergencia: Boolean,
+  certifica_aptitud_educacion_fisica: Boolean,
+  autoriza_actividades_deportivas: Boolean,
+}, { timestamps: { createdAt: 'fecha_creacion', updatedAt: 'fecha_actualizacion' } });
+
+const alumnoComprobanteSchema = new mongoose.Schema({
+  id_estudiante: { type: mongoose.Schema.Types.ObjectId, ref: 'Persona' },
+  nombre_completo: { type: String, required: true, trim: true },
+  curso: { type: String, trim: true },
+}, { _id: false });
+
+const chequeMensualSchema = new mongoose.Schema({
+  mes: { type: String, required: true, trim: true },
+  monto: { type: Number, min: 0 },
+  fecha: Date,
+  numero_cheque: { type: String, trim: true },
+  observaciones: { type: String, trim: true },
+}, { _id: false });
+
+const comprobanteChequesSchema = new mongoose.Schema({
+  id_organizacion: { type: String, required: true, index: true },
+  anio_escolar: { type: Number, required: true },
+  id_matriculas: [{ type: mongoose.Schema.Types.ObjectId, ref: 'Matricula' }],
+  alumnos: { type: [alumnoComprobanteSchema], default: [] },
+  total_cheques: { type: Number, min: 0 },
+  monto_total: { type: Number, min: 0 },
+  banco: { type: String, trim: true },
+  cuenta_corriente: { type: String, trim: true },
+  nombre_titular_cuenta: { type: String, trim: true },
+  rut_titular_cuenta: { type: String, trim: true },
+  telefono_titular_cuenta: { type: String, trim: true },
+  email_titular_cuenta: { type: String, trim: true, lowercase: true },
+  cheques: { type: [chequeMensualSchema], default: [] },
+  id_persona_firmante: { type: mongoose.Schema.Types.ObjectId, ref: 'Persona' },
+  fecha_firma: Date,
+}, { timestamps: { createdAt: 'fecha_creacion', updatedAt: 'fecha_actualizacion' } });
+
 const InfoOrganizacionSchema = new mongoose.Schema({
   id_organizacion: { 
     type: String, 
@@ -786,6 +937,10 @@ module.exports.eventoCounterDB = mongoose.model('contador_eventos', eventoCounte
 module.exports.perfilesDB = mongoose.model('perfiles', perfilSchema, 'perfiles');
 module.exports.familiasDB = mongoose.model('familias', familiasEstudiantesSchema, 'familias');
 module.exports.correosTipoDB = mongoose.model('correos_tipo', correosTipoSchema, 'correos_tipo');
+module.exports.personasDB = mongoose.model('Persona', personaSchema, 'personas');
+module.exports.matriculasDB = mongoose.model('Matricula', matriculaSchema, 'matriculas');
+module.exports.fichasSaludDB = mongoose.model('FichaSalud', fichaSaludSchema, 'fichas_salud');
+module.exports.comprobantesChequesDB = mongoose.model('ComprobanteCheque', comprobanteChequesSchema, 'comprobantes_cheques');
 module.exports.PaseRuleDB = mongoose.model('PaseRule', PaseRuleSchema, 'PaseRule');
 module.exports.infoOrganizacionDB = infoOrganizacionDB
 module.exports.EventDB = EventDB;

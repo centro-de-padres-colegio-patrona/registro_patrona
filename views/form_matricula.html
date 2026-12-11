@@ -238,7 +238,7 @@
       </section>
 
       <div class="actions">
-        <button type="submit" class="btn btn-primary" id="save-button">Guardar matrícula</button>
+        <button type="submit" class="btn btn-primary" id="save-button" disabled>Guardar datos</button>
         <button type="button" class="btn" id="reset-button">Limpiar para nueva matrícula</button>
       </div>
     </form>
@@ -300,7 +300,7 @@
     <div class="repeat-card">
       <div class="form-row">
         <div class="form-field"><label>Persona vinculada</label><select class="person-reference"><option value="">Sin vínculo a persona</option></select></div>
-        <div class="form-field"><label>Nombre completo</label><input data-conviviente="nombre_completo" required></div>
+        <div class="form-field"><label>Nombre completo</label><input data-conviviente="nombre_completo"></div>
         <div class="form-field"><label>Tipo de relación</label><input data-conviviente="tipo_relacion"></div>
         <div class="form-field"><button type="button" class="btn btn-danger remove-card">Eliminar</button></div>
       </div>
@@ -311,7 +311,7 @@
       <div class="form-row">
         <div class="form-field form-field--small"><label>Prioridad</label><select data-contacto="prioridad"><option>1</option><option>2</option><option>3</option><option>4</option></select></div>
         <div class="form-field"><label>Persona vinculada</label><select class="person-reference"><option value="">Sin vínculo a persona</option></select></div>
-        <div class="form-field"><label>Nombre completo</label><input data-contacto="nombre_completo" required></div>
+        <div class="form-field"><label>Nombre completo</label><input data-contacto="nombre_completo"></div>
         <div class="form-field"><label>Relación</label><input data-contacto="relacion"></div>
       </div>
       <div class="form-row">
@@ -324,7 +324,7 @@
   <template id="cheque-template">
     <div class="repeat-card">
       <div class="form-row">
-        <div class="form-field"><label>Mes</label><input data-cheque="mes" required></div>
+        <div class="form-field"><label>Mes</label><input data-cheque="mes"></div>
         <div class="form-field"><label>Monto</label><input data-cheque="monto" type="number" min="0"></div>
         <div class="form-field"><label>Fecha</label><input data-cheque="fecha" type="date"></div>
         <div class="form-field"><label>Número de cheque</label><input data-cheque="numero_cheque"></div>
@@ -347,6 +347,10 @@
     let fichaSaludActual = null;
     let comprobanteActual = null;
     let personCardSequence = 0;
+    let changeRevision = 0;
+    let draftTimer = null;
+    let draftWriteQueue = Promise.resolve();
+    let restoringDraft = false;
 
     const $ = (selector, root = document) => root.querySelector(selector);
     const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
@@ -392,6 +396,143 @@
 
     function setDate(selector, inputValue) {
       setInput(selector, inputValue ? String(inputValue).slice(0, 10) : '');
+    }
+
+    function draftUrl() {
+      return `/api/matricula/borrador?id_organizacion=${encodeURIComponent(organizationInput.value.trim())}`;
+    }
+
+    function serializeReference(select) {
+      if (!select?.value) return null;
+      if (select.value.startsWith('card:')) {
+        const key = select.value.slice('card:'.length);
+        const index = $$('.person-card').findIndex((card) => card.dataset.key === key);
+        return index < 0 ? null : { personIndex: index };
+      }
+      return { id: select.value };
+    }
+
+    function serializeRepeatList(listId, prefix) {
+      return $$('.repeat-card', $(`#${listId}`)).map((row) => ({
+        values: Object.fromEntries($$(`[data-${prefix}]`, row).map((input) => [
+          input.dataset[prefix],
+          input.type === 'checkbox' ? input.checked : input.value,
+        ])),
+        reference: serializeReference(row.querySelector('.person-reference')),
+      }));
+    }
+
+    function serializeDraft() {
+      const personCards = $$('.person-card');
+      const staticFields = {};
+      $$('#matricula-form input[id], #matricula-form select[id], #matricula-form textarea[id]').forEach((input) => {
+        if (input.id === 'id-organizacion') return;
+        staticFields[input.id] = input.type === 'checkbox' ? input.checked : input.value;
+      });
+      return {
+        version: 1,
+        matricula_id: matriculaActual?._id || $('#select-matricula').value || null,
+        fields: staticFields,
+        personas: personCards.map((card) => ({
+          id: card.dataset.personId || null,
+          data: personData(card),
+          roles: $$('[data-role]:checked', card).map((checkbox) => checkbox.dataset.role),
+        })),
+        convivientes: serializeRepeatList('convivientes-list', 'conviviente'),
+        contactos: serializeRepeatList('contactos-list', 'contacto'),
+        cheques: serializeRepeatList('cheques-list', 'cheque'),
+      };
+    }
+
+    function persistDraft(snapshot) {
+      const save = () => send('PUT', '/api/matricula/borrador', {
+        id_organizacion: organizationInput.value.trim(),
+        borrador: snapshot,
+      });
+      draftWriteQueue = draftWriteQueue.catch(() => {}).then(save);
+      return draftWriteQueue;
+    }
+
+    async function saveDraftNow() {
+      clearTimeout(draftTimer);
+      const revision = changeRevision;
+      const snapshot = serializeDraft();
+      await persistDraft(snapshot);
+      return revision;
+    }
+
+    function scheduleDraftSave() {
+      if (restoringDraft) return;
+      changeRevision += 1;
+      $('#save-button').disabled = false;
+      showStatus('Hay cambios sin guardar.');
+      clearTimeout(draftTimer);
+      draftTimer = setTimeout(async () => {
+        try {
+          const savedRevision = await saveDraftNow();
+          if (savedRevision === changeRevision) {
+            showStatus('Borrador guardado. Presione “Guardar datos” para registrar la matrícula.', 'success');
+          }
+        } catch (error) {
+          console.error('[form_matricula] Error al guardar el borrador:', error);
+          showStatus(`No fue posible guardar el borrador: ${error.message}`, 'error');
+        }
+      }, 500);
+    }
+
+    function restoreReference(select, reference, cards) {
+      if (!select || !reference) return;
+      select.value = reference.personIndex !== undefined
+        ? `card:${cards[reference.personIndex]?.dataset.key || ''}`
+        : reference.id || '';
+    }
+
+    function restoreRepeatList(listId, prefix, items, cards) {
+      $(`#${listId}`).replaceChildren();
+      items.forEach((item) => {
+        const row = addRepeatRow(listId, item.values || {});
+        restoreReference(row.querySelector('.person-reference'), item.reference, cards);
+      });
+      if (!items.length) addRepeatRow(listId);
+    }
+
+    async function restoreDraft(draft) {
+      if (!draft || draft.version !== 1) return false;
+      restoringDraft = true;
+      try {
+        if (draft.matricula_id) {
+          $('#select-matricula').value = draft.matricula_id;
+          await loadMatricula(draft.matricula_id);
+        } else {
+          populateMatricula(null, null, null);
+        }
+        Object.entries(draft.fields || {}).forEach(([id, fieldValue]) => {
+          const input = document.getElementById(id);
+          if (!input || id === 'select-matricula') return;
+          if (input.type === 'checkbox') input.checked = Boolean(fieldValue);
+          else input.value = fieldValue == null ? '' : fieldValue;
+        });
+        $('#personas-list').replaceChildren();
+        const cards = (draft.personas || []).map((item) => {
+          const card = addPersonCard({ ...item.data, _id: item.id || undefined }, item.roles || []);
+          card.dataset.personId = item.id || '';
+          return card;
+        });
+        restoreRepeatList('convivientes-list', 'conviviente', draft.convivientes || [], cards);
+        restoreRepeatList('contactos-list', 'contacto', draft.contactos || [], cards);
+        restoreRepeatList('cheques-list', 'cheque', draft.cheques || [], cards);
+        updatePersonReferences();
+        (draft.convivientes || []).forEach((item, index) => {
+          restoreReference($$('.person-reference', $('#convivientes-list'))[index], item.reference, cards);
+        });
+        (draft.contactos || []).forEach((item, index) => {
+          restoreReference($$('.person-reference', $('#contactos-list'))[index], item.reference, cards);
+        });
+        $('#select-matricula').value = draft.matricula_id || '';
+      } finally {
+        restoringDraft = false;
+      }
+      return true;
     }
 
     function addRelation(container, relation = {}) {
@@ -735,7 +876,7 @@
       setDate('#fecha-firma-cheques', comprobante?.fecha_firma);
       setInput('#total-cheques', comprobante?.total_cheques);
       setInput('#monto-total', comprobante?.monto_total);
-      $('#save-button').textContent = record ? 'Actualizar matrícula' : 'Guardar matrícula';
+      $('#save-button').textContent = 'Guardar datos';
       updatePersonReferences();
     }
 
@@ -770,9 +911,12 @@
 
     async function saveForm(event) {
       event.preventDefault();
+      clearTimeout(draftTimer);
+      const savingRevision = changeRevision;
       showStatus('Guardando matrícula...');
       $('#save-button').disabled = true;
       try {
+        await saveDraftNow();
         const cards = $$('.person-card');
         const studentCards = cards.filter((card) => card.querySelector('[data-role="estudiante"]').checked);
         if (studentCards.length !== 1) throw new Error('Seleccione exactamente una persona como estudiante.');
@@ -862,15 +1006,29 @@
         matriculaActual = matricula;
         fichaSaludActual = ficha;
         comprobanteActual = comprobante;
+        cards.forEach((card) => {
+          const saved = savedPeople.get(card.dataset.key);
+          if (saved) {
+            card.dataset.personId = saved._id;
+            const existing = card.querySelector('.existing-person');
+            existing.dataset.selectedId = saved._id;
+          }
+        });
         personas = await request(apiPath('/api/personas'));
         matriculas = await request(apiPath('/api/info_matricula/matriculas'));
         populateMatriculaOptions();
         $('#select-matricula').value = matricula._id;
-        showStatus('Matrícula y antecedentes guardados correctamente.', 'success');
+        if (changeRevision === savingRevision) {
+          await saveDraftNow();
+          $('#save-button').disabled = true;
+          showStatus('Matrícula guardada correctamente.', 'success');
+        } else {
+          await saveDraftNow();
+          showStatus('Matrícula guardada. También hay cambios nuevos en el borrador.', 'success');
+        }
       } catch (error) {
         console.error('[form_matricula] Error al guardar:', error);
         showStatus(`No fue posible guardar los datos: ${error.message}`, 'error');
-      } finally {
         $('#save-button').disabled = false;
       }
     }
@@ -887,7 +1045,12 @@
           request(`/api/info_matricula/matriculas?id_organizacion=${organization}`),
         ]);
         populateMatriculaOptions();
-        if (!params.get('id_matricula')) populateMatricula(null, null, null);
+        if (params.get('id_matricula')) {
+          await loadMatricula(params.get('id_matricula'));
+        } else {
+          const draftResponse = await request(draftUrl());
+          if (!await restoreDraft(draftResponse.borrador)) populateMatricula(null, null, null);
+        }
         $('#loading').classList.add('hidden');
         $('#matricula-form').classList.remove('hidden');
       } catch (error) {
@@ -905,9 +1068,32 @@
     $('#reset-button').addEventListener('click', () => {
       $('#select-matricula').value = '';
       populateMatricula(null, null, null);
-      showStatus('Formulario listo para una nueva matrícula.');
+      scheduleDraftSave();
+    });
+    $('#matricula-form').addEventListener('input', scheduleDraftSave);
+    $('#matricula-form').addEventListener('change', scheduleDraftSave);
+    $('#matricula-form').addEventListener('click', (event) => {
+      if (event.target.closest('#add-persona, .add-repeat, .add-relation, .remove-card')) {
+        scheduleDraftSave();
+      }
     });
     $('#matricula-form').addEventListener('submit', saveForm);
+    window.addEventListener('pagehide', () => {
+      if (!changeRevision) return;
+      clearTimeout(draftTimer);
+      fetch('/api/matricula/borrador', {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(apiKey ? { 'x-api-key': apiKey } : {}),
+        },
+        body: JSON.stringify({
+          id_organizacion: organizationInput.value.trim(),
+          borrador: serializeDraft(),
+        }),
+        keepalive: true,
+      }).catch((error) => console.error('[form_matricula] Error al guardar el borrador al salir:', error));
+    });
     initialize();
   </script>
 </body>

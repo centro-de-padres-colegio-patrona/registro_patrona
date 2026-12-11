@@ -10,6 +10,8 @@ El servidor sirve `views/` como contenido estático, por lo que el formulario es
 
 El formulario obtiene la clave de API desde `/api/config` y la envía en la cabecera `x-api-key` para las operaciones sobre F001. Los mensajes de carga, éxito y error se muestran en la página.
 
+Los cambios del formulario se guardan automáticamente como borrador en `matricula_borradores`, asociados al identificador autenticado del usuario y a la organización. Al volver a abrir el formulario se recupera el último borrador; para iniciar otro registro se puede limpiar el formulario. El borrador se conserva después de guardar y se actualiza con el identificador de la matrícula definitiva.
+
 ## Datos y operaciones
 
 | Sección | Colección | Operación |
@@ -21,9 +23,11 @@ El formulario obtiene la clave de API desde `/api/config` y la envía en la cabe
 
 Las rutas consumidas son `GET/POST/PUT /api/personas`, `GET/POST/PUT /api/info_matricula/matriculas`, `GET/POST/PUT /api/info_matricula/fichas_salud` y `GET/POST/PUT /api/info_matricula/comprobantes_cheques`. Las consultas y escrituras se limitan a `id_organizacion`.
 
+El borrador usa `GET/PUT /api/matricula/borrador` y solo permite acceso a una sesión autenticada. El servidor obtiene el identificador del usuario desde la sesión; no acepta un ID de usuario proporcionado por el cliente.
+
 ## Edición
 
-El selector lista las matrículas de la organización. Al cargar una existente, se consultan su ficha de salud y comprobante asociado, y se precargan los datos en cada sección. El botón principal guarda o actualiza las cuatro colecciones usando los identificadores devueltos por F001.
+El selector lista las matrículas de la organización. Al cargar una existente, se consultan su ficha de salud y comprobante asociado, y se precargan los datos en cada sección. El botón «Guardar datos» está desactivado hasta que se modifica el formulario y se desactiva inmediatamente al iniciar el guardado. Al finalizar correctamente, crea o actualiza las cuatro colecciones usando los identificadores devueltos por F001; un error permite volver a intentar.
 
 ## Validaciones
 

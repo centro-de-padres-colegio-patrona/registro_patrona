@@ -123,3 +123,14 @@ await in initialize
 (anonymous) @ form_matricula.html?id_organizacion=cpa_patrona&user_email=l.herreramena%40gmail.com:1474
 
 Buscar solucion al problema. Agregar mensajes de logs a console.
+
+## Solución
+Se corrigió el anidamiento HTML para que la ficha de salud pertenezca a cada estudiante. Sus campos se inicializan, duplican, restauran y guardan de forma independiente. La consola identifica el estudiante y el campo cuando falta un campo obligatorio.
+
+También se corrigió una falla similar en los borradores: las declaraciones de cada estudiante ahora se conservan al restaurarlos. Los borradores anteriores siguen siendo compatibles.
+
+La prueba de regresión se ejecuta con `node --test tests/form_matricula.test.js` y requiere Chrome (`google-chrome` o la ruta indicada en `CHROME_BIN`).
+
+## Checklist
+Implementation Status: Implemented (branch B003-002-error-form-matricula)
+Manual Test Status: Pending

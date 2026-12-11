@@ -56,6 +56,7 @@
     .check-label { display: flex; align-items: center; gap: 8px; color: #555; font-size: .9rem; }
     .check-label input { width: 16px; height: 16px; margin: 0; }
     .person-card, .repeat-card { border: 1px solid #e1e6ed; border-radius: 8px; padding: 16px; margin-bottom: 12px; }
+    .student-card { border: 1px solid #d9e2ef; border-radius: 10px; padding: 12px; margin-bottom: 16px; }
     .card-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
     .role-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 8px 16px; margin: 8px 0 16px; }
     .btn {
@@ -116,17 +117,24 @@
       </section>
 
       <section>
-        <div class="section-header"><span class="section-icon">👥</span><h2>Personas</h2></div>
-        <p class="muted">Agregue o seleccione las personas relacionadas con esta matrícula y marque los roles que correspondan.</p>
-        <div id="personas-list"></div>
-        <button type="button" class="btn" id="add-persona">+ Agregar persona</button>
-      </section>
-
-      <section>
-        <div class="section-header"><span class="section-icon">🎓</span><h2>Datos de matrícula</h2></div>
+        <div class="section-header"><span class="section-icon">🎓</span><h2>Estudiante</h2></div>
+        <div id="students-list">
+          <div class="student-card">
+            <div class="form-card">
+              <div class="card-heading"><h3>Datos personales del estudiante</h3><button type="button" class="btn btn-danger remove-student hidden">Eliminar estudiante</button></div>
+              <div class="form-row">
+                <div class="form-field"><label>Estudiante existente (opcional)</label><select class="existing-student"><option value="">Crear estudiante nuevo</option></select></div>
+                <div class="form-field"><label>Nombre completo</label><input data-person="nombre_completo" required></div>
+                <input type="hidden" data-person="tipo_persona" value="estudiante">
+                <div class="form-field"><label>RUT</label><input data-person="rut"></div>
+                <div class="form-field"><label>Fecha de nacimiento</label><input data-person="fecha_nacimiento" type="date"></div>
+                <div class="form-field"><label>Correo</label><input data-person="email" type="email"></div>
+                <div class="form-field"><label>Teléfono</label><input data-person="telefono" type="tel"></div>
+              </div>
+            </div>
         <div class="form-card">
           <div class="form-row">
-            <div class="form-field form-field--small"><label for="anio-escolar">Año escolar</label><input id="anio-escolar" type="number" min="2000" max="2100" required></div>
+            <div class="form-field form-field--small"><label for="anio-escolar">Año escolar</label><input id="anio-escolar" type="number" value="2027" readonly required></div>
             <div class="form-field"><label for="curso">Curso</label><input id="curso"></div>
             <div class="form-field form-field--small"><label for="edad">Edad al 31 de marzo</label><input id="edad" type="number" min="0"></div>
             <div class="form-field"><label for="colegio-procedencia">Colegio de procedencia</label><input id="colegio-procedencia"></div>
@@ -212,6 +220,17 @@
           </div>
         </div>
       </section>
+          </div>
+        </div>
+        <button type="button" class="btn" id="add-student">+ Agregar estudiante</button>
+      </section>
+
+      <section>
+        <div class="section-header"><span class="section-icon">👥</span><h2>Madre, Padre o Tutor Legal</h2></div>
+        <p class="muted">Agregue a los adultos responsables y seleccione de cuáles estudiantes es apoderado.</p>
+        <div id="personas-list"></div>
+        <button type="button" class="btn" id="add-persona">+ Agregar adulto responsable</button>
+      </section>
 
       <section>
         <div class="section-header"><span class="section-icon">🧾</span><h2>Comprobante de cheques</h2></div>
@@ -269,8 +288,6 @@
         <div class="form-field"><label>Comuna</label><input data-person="domicilio.comuna"></div>
       </div>
       <div class="role-grid">
-        <label class="check-label"><input type="checkbox" data-role="estudiante">Estudiante</label>
-        <label class="check-label"><input type="checkbox" data-role="responsable">Responsable legal</label>
         <label class="check-label"><input type="checkbox" data-role="segundo_progenitor">Segundo progenitor</label>
         <label class="check-label"><input type="checkbox" data-role="apoderado_suplente">Apoderado suplente</label>
         <label class="check-label"><input type="checkbox" data-role="comprobante_apoderado">Apoderado del comprobante de matrícula</label>
@@ -281,6 +298,10 @@
         <label>Relaciones de esta persona</label>
         <div class="relations-list"></div>
         <button type="button" class="btn add-relation">+ Agregar relación</button>
+      </div>
+      <div class="form-field">
+        <label>Apoderado de</label>
+        <div class="student-links check-grid"></div>
       </div>
     </fieldset>
   </template>
@@ -343,10 +364,9 @@
     let apiKey = '';
     let personas = [];
     let matriculas = [];
-    let matriculaActual = null;
-    let fichaSaludActual = null;
     let comprobanteActual = null;
     let personCardSequence = 0;
+    let studentCardSequence = 0;
     let changeRevision = 0;
     let draftTimer = null;
     let draftWriteQueue = Promise.resolve();
@@ -357,6 +377,106 @@
     const value = (selector) => $(selector).value.trim();
     const optionalValue = (selector) => value(selector) || null;
     const dateValue = (selector) => value(selector) || null;
+    const studentCards = () => $$('.student-card', $('#students-list'));
+    const studentField = (card, id) => card.querySelector(`[data-student-field="${id}"]`);
+    const studentValue = (card, id) => studentField(card, id).value.trim();
+    const studentOptionalValue = (card, id) => studentValue(card, id) || null;
+    const studentDateValue = (card, id) => studentValue(card, id) || null;
+
+    function initializeStudentCard(card, record = null, ficha = null) {
+      const key = card.dataset.key || `estudiante-${studentCardSequence++}`;
+      card.dataset.key = key;
+      card.dataset.matriculaId = record?._id || '';
+      card.dataset.fichaId = ficha?._id || card.dataset.fichaId || '';
+      card.dataset.personId = record?.id_estudiante || card.dataset.personId || '';
+      card.querySelector('[data-person="tipo_persona"]').value = 'estudiante';
+      card.querySelectorAll('[id]').forEach((element) => {
+        const baseId = element.dataset.studentField || element.id;
+        element.dataset.studentField = baseId;
+        element.id = `${baseId}-${key}`;
+      });
+      card.querySelectorAll('label[for]').forEach((label) => {
+        const baseId = label.dataset.studentFor || label.htmlFor;
+        label.dataset.studentFor = baseId;
+        label.htmlFor = `${baseId}-${key}`;
+      });
+      card.querySelectorAll('.add-repeat').forEach((button) => {
+        const baseList = button.dataset.studentList || button.dataset.list;
+        button.dataset.studentList = baseList;
+        const list = studentField(card, button.dataset.studentList);
+        if (list) button.dataset.list = list.id;
+      });
+      studentField(card, 'anio-escolar').value = '2027';
+      const removeButton = card.querySelector('.remove-student');
+      if (removeButton) removeButton.addEventListener('click', () => {
+        card.remove();
+        refreshStudentCardActions();
+        updateGuardianStudentLinks();
+        updatePersonReferences();
+      });
+      refreshStudentCardActions();
+      const existing = card.querySelector('.existing-student');
+      existing.replaceChildren(new Option('Crear estudiante nuevo', ''));
+      personas.forEach((person) => {
+        if (person.tipo_persona === 'estudiante') {
+          existing.add(new Option(person.nombre_completo, person._id));
+        }
+      });
+      existing.value = card.dataset.personId;
+      existing.addEventListener('change', () => {
+        const person = personas.find((item) => item._id === existing.value);
+        card.dataset.personId = person?._id || '';
+        for (const field of ['nombre_completo', 'rut', 'fecha_nacimiento', 'email', 'telefono']) {
+          const input = card.querySelector(`[data-person="${field}"]`);
+          if (input) input.value = field === 'fecha_nacimiento' && person?.[field]
+            ? String(person[field]).slice(0, 10)
+            : person?.[field] || '';
+        }
+        updatePersonReferences();
+      });
+      studentField(card, 'anio-escolar').value = '2027';
+      if (record) populateMatricula(card, record, ficha, null);
+      else {
+        ['convivientes-list', 'contactos-list'].forEach((id) => {
+          const list = studentField(card, id);
+          list.replaceChildren();
+          addRepeatRow(list.id);
+        });
+        populateHealth(card, {});
+      }
+      return card;
+    }
+
+    function refreshStudentCardActions() {
+      const canRemove = studentCards().length > 1;
+      studentCards().forEach((student) => {
+        student.querySelector('.remove-student')?.classList.toggle('hidden', !canRemove);
+      });
+    }
+
+    function addStudentCard(record = null, ficha = null) {
+      const source = studentCards()[0];
+      const card = source.cloneNode(true);
+      card.dataset.key = '';
+      card.dataset.personId = '';
+      card.dataset.matriculaId = '';
+      card.dataset.fichaId = '';
+      card.querySelectorAll('input, select, textarea').forEach((input) => {
+        if (input.dataset.studentField === 'anio-escolar') input.value = '2027';
+        else if (input.type === 'checkbox') input.checked = false;
+        else input.value = '';
+      });
+      card.querySelectorAll('.repeat-card').forEach((row) => row.remove());
+      const existing = card.querySelector('.existing-student');
+      existing.value = '';
+      existing.dataset.studentFor = 'empty';
+      $('#students-list').appendChild(card);
+      initializeStudentCard(card, record, ficha);
+      refreshStudentCardActions();
+      updatePersonReferences();
+      updateGuardianStudentLinks();
+      return card;
+    }
 
     function showStatus(message, kind = '') {
       const status = $('#status');
@@ -394,6 +514,33 @@
       if (element) element.value = inputValue == null ? '' : inputValue;
     }
 
+    function setPersonData(card, person = {}) {
+      for (const [field, input] of Object.entries({
+        nombre_completo: card.querySelector('[data-person="nombre_completo"]'),
+        tipo_persona: card.querySelector('[data-person="tipo_persona"]'),
+        rut: card.querySelector('[data-person="rut"]'),
+        email: card.querySelector('[data-person="email"]'),
+        fecha_nacimiento: card.querySelector('[data-person="fecha_nacimiento"]'),
+        telefono: card.querySelector('[data-person="telefono"]'),
+        profesion_actividad: card.querySelector('[data-person="profesion_actividad"]'),
+        lugar_trabajo: card.querySelector('[data-person="lugar_trabajo"]'),
+        telefono_trabajo: card.querySelector('[data-person="telefono_trabajo"]'),
+      })) {
+        if (input) input.value = field === 'fecha_nacimiento' && person[field]
+          ? String(person[field]).slice(0, 10)
+          : person[field] || '';
+      }
+      for (const field of ['calle', 'numero', 'casa', 'departamento', 'comuna']) {
+        const input = card.querySelector(`[data-person="domicilio.${field}"]`);
+        if (input) input.value = person.domicilio?.[field] || '';
+      }
+      const relations = card.querySelector('.relations-list');
+      if (relations) {
+        relations.replaceChildren();
+        (person.relaciones || []).forEach((relation) => addRelation(relations, relation));
+      }
+    }
+
     function setDate(selector, inputValue) {
       setInput(selector, inputValue ? String(inputValue).slice(0, 10) : '');
     }
@@ -406,7 +553,7 @@
       if (!select?.value) return null;
       if (select.value.startsWith('card:')) {
         const key = select.value.slice('card:'.length);
-        const index = $$('.person-card').findIndex((card) => card.dataset.key === key);
+        const index = [...studentCards(), ...$$('.person-card')].findIndex((card) => card.dataset.key === key);
         return index < 0 ? null : { personIndex: index };
       }
       return { id: select.value };
@@ -423,23 +570,40 @@
     }
 
     function serializeDraft() {
-      const personCards = $$('.person-card');
-      const staticFields = {};
-      $$('#matricula-form input[id], #matricula-form select[id], #matricula-form textarea[id]').forEach((input) => {
-        if (input.id === 'id-organizacion') return;
-        staticFields[input.id] = input.type === 'checkbox' ? input.checked : input.value;
-      });
+      const readValue = (input) => input.type === 'checkbox' ? input.checked : input.value;
+      const staticFields = Object.fromEntries(
+        $$('#matricula-form input[id], #matricula-form select[id], #matricula-form textarea[id]')
+          .filter((input) => !input.closest('.student-card') && input.id !== 'id-organizacion')
+          .map((input) => [input.id, readValue(input)])
+      );
       return {
-        version: 1,
-        matricula_id: matriculaActual?._id || $('#select-matricula').value || null,
+        version: 2,
+        matricula_id: $('#select-matricula').value || null,
         fields: staticFields,
-        personas: personCards.map((card) => ({
+        students: studentCards().map((card) => ({
+          id: card.dataset.personId || null,
+          matricula_id: card.dataset.matriculaId || null,
+          ficha_id: card.dataset.fichaId || null,
+          data: personData(card),
+          fields: Object.fromEntries(
+            $$('[data-student-field], [data-health]', card)
+              .filter((input) => ['INPUT', 'SELECT', 'TEXTAREA'].includes(input.tagName))
+              .map((input) => [
+                input.dataset.studentField ? `field:${input.dataset.studentField}` : `health:${input.dataset.health}`,
+                readValue(input),
+              ])
+          ),
+          convivientes: serializeRepeatList(studentField(card, 'convivientes-list').id, 'conviviente'),
+          contactos: serializeRepeatList(studentField(card, 'contactos-list').id, 'contacto'),
+        })),
+        personas: $$('.person-card').map((card) => ({
           id: card.dataset.personId || null,
           data: personData(card),
           roles: $$('[data-role]:checked', card).map((checkbox) => checkbox.dataset.role),
+          estudiantes: $$('.student-link:checked', card.querySelector('.student-links'))
+            .map((checkbox) => studentCards().findIndex((student) => student.dataset.key === checkbox.value))
+            .filter((index) => index >= 0),
         })),
-        convivientes: serializeRepeatList('convivientes-list', 'conviviente'),
-        contactos: serializeRepeatList('contactos-list', 'contacto'),
         cheques: serializeRepeatList('cheques-list', 'cheque'),
       };
     }
@@ -483,7 +647,7 @@
     function restoreReference(select, reference, cards) {
       if (!select || !reference) return;
       select.value = reference.personIndex !== undefined
-        ? `card:${cards[reference.personIndex]?.dataset.key || ''}`
+        ? `card:${[...studentCards(), ...cards].filter((card) => card.classList.contains('person-card') || card.classList.contains('student-card'))[reference.personIndex]?.dataset.key || ''}`
         : reference.id || '';
     }
 
@@ -496,39 +660,151 @@
       if (!items.length) addRepeatRow(listId);
     }
 
+    function resetStudents() {
+      const cards = studentCards();
+      const first = cards[0];
+      cards.slice(1).forEach((card) => card.remove());
+      refreshStudentCardActions();
+      first.dataset.personId = '';
+      first.dataset.matriculaId = '';
+      first.dataset.fichaId = '';
+      first.querySelectorAll('input, select, textarea').forEach((input) => {
+        if (input.dataset.studentField === 'anio-escolar') input.value = '2027';
+        else if (input.type === 'checkbox') input.checked = false;
+        else input.value = '';
+      });
+      first.querySelector('[data-person="tipo_persona"]').value = 'estudiante';
+      first.querySelectorAll('.repeat-card').forEach((row) => row.remove());
+      ['convivientes-list', 'contactos-list'].forEach((id) => addRepeatRow(studentField(first, id).id));
+      populateHealth(first, {});
+      $('#personas-list').replaceChildren();
+      $('#cheques-list').replaceChildren();
+      addRepeatRow('cheques-list');
+      ['banco', 'cuenta-corriente', 'titular', 'rut-titular', 'telefono-titular', 'email-titular', 'total-cheques', 'monto-total'].forEach((id) => setInput(`#${id}`, ''));
+      setInput('#fecha-firma-cheques', '');
+      comprobanteActual = null;
+      updatePersonReferences();
+      updateGuardianStudentLinks();
+      const defaultGuardian = addPersonCard();
+      const defaultLink = defaultGuardian.querySelector('.student-link');
+      if (defaultLink) defaultLink.checked = true;
+    }
+
     async function restoreDraft(draft) {
-      if (!draft || draft.version !== 1) return false;
+      if (!draft || ![1, 2].includes(draft.version)) return false;
       restoringDraft = true;
+      let loadedCheque = null;
       try {
         if (draft.matricula_id) {
           $('#select-matricula').value = draft.matricula_id;
           await loadMatricula(draft.matricula_id);
+          loadedCheque = comprobanteActual;
         } else {
-          populateMatricula(null, null, null);
+          resetStudents();
         }
         Object.entries(draft.fields || {}).forEach(([id, fieldValue]) => {
           const input = document.getElementById(id);
-          if (!input || id === 'select-matricula') return;
-          if (input.type === 'checkbox') input.checked = Boolean(fieldValue);
-          else input.value = fieldValue == null ? '' : fieldValue;
+          if (input && id !== 'select-matricula' && !input.closest('.student-card')) {
+            if (input.type === 'checkbox') input.checked = Boolean(fieldValue);
+            else input.value = fieldValue == null ? '' : fieldValue;
+          } else if (studentField(studentCards()[0], id)) {
+            const field = studentField(studentCards()[0], id);
+            if (field.type === 'checkbox') field.checked = Boolean(fieldValue);
+            else field.value = fieldValue == null ? '' : fieldValue;
+          }
         });
+        const students = draft.students || [];
+        if (students.length) {
+          resetStudents();
+          students.forEach((item, index) => {
+            const card = index === 0 ? studentCards()[0] : addStudentCard();
+            card.dataset.personId = item.id || '';
+            card.dataset.matriculaId = item.matricula_id || '';
+            card.dataset.fichaId = item.ficha_id || '';
+            setPersonData(card, item.data || {});
+            card.querySelector('.existing-student').value = item.id || '';
+            Object.entries(item.fields || {}).forEach(([key, fieldValue]) => {
+              const [kind, name] = key.split(':', 2);
+              const input = kind === 'health'
+                ? card.querySelector(`[data-health="${name}"]`)
+                : studentField(card, name);
+              if (!input) return;
+              if (input.type === 'checkbox') input.checked = Boolean(fieldValue);
+              else input.value = fieldValue == null ? '' : fieldValue;
+            });
+            restoreRepeatList(studentField(card, 'convivientes-list').id, 'conviviente', item.convivientes || [], []);
+            restoreRepeatList(studentField(card, 'contactos-list').id, 'contacto', item.contactos || [], []);
+          });
+        } else if (draft.version === 1) {
+          const legacyStudent = (draft.personas || []).find((item) => item.roles?.includes('estudiante'));
+          if (legacyStudent) {
+            setPersonData(studentCards()[0], legacyStudent.data || {});
+            studentCards()[0].dataset.personId = legacyStudent.id || '';
+            studentCards()[0].querySelector('.existing-student').value = legacyStudent.id || '';
+          }
+          restoreRepeatList(studentField(studentCards()[0], 'convivientes-list').id, 'conviviente', draft.convivientes || [], []);
+          restoreRepeatList(studentField(studentCards()[0], 'contactos-list').id, 'contacto', draft.contactos || [], []);
+        }
         $('#personas-list').replaceChildren();
-        const cards = (draft.personas || []).map((item) => {
+        const parentItems = (draft.personas || []).filter((item) => !item.roles?.includes('estudiante'));
+        const cards = parentItems.map((item) => {
           const card = addPersonCard({ ...item.data, _id: item.id || undefined }, item.roles || []);
           card.dataset.personId = item.id || '';
           return card;
         });
-        restoreRepeatList('convivientes-list', 'conviviente', draft.convivientes || [], cards);
-        restoreRepeatList('contactos-list', 'contacto', draft.contactos || [], cards);
+        updateGuardianStudentLinks(new Map(cards.map((card, index) => [
+          card.dataset.key,
+          new Set((parentItems[index]?.estudiantes || []).map((reference) =>
+            Number.isInteger(reference) ? studentCards()[reference]?.dataset.key : reference
+          ).filter(Boolean).concat(
+            !parentItems[index]?.estudiantes?.length && parentItems[index]?.roles?.includes('responsable')
+              ? [studentCards()[0].dataset.key]
+              : []
+          )),
+        ])));
+        students.forEach((item, index) => {
+          const card = studentCards()[index];
+          for (const [field, list] of [
+            ['convivientes', 'convivientes-list'],
+            ['contactos', 'contactos-list'],
+          ]) {
+            (item[field] || []).forEach((entry, rowIndex) => {
+              restoreReference(
+                $$('.person-reference', studentField(card, list))[rowIndex],
+                entry.reference,
+                cards
+              );
+            });
+          }
+        });
         restoreRepeatList('cheques-list', 'cheque', draft.cheques || [], cards);
         updatePersonReferences();
-        (draft.convivientes || []).forEach((item, index) => {
-          restoreReference($$('.person-reference', $('#convivientes-list'))[index], item.reference, cards);
-        });
-        (draft.contactos || []).forEach((item, index) => {
-          restoreReference($$('.person-reference', $('#contactos-list'))[index], item.reference, cards);
-        });
+        if (draft.version === 1) {
+          let parentIndex = 0;
+          const legacyCards = (draft.personas || []).map((item) => item.roles?.includes('estudiante')
+            ? studentCards()[0]
+            : cards[parentIndex++]);
+          for (const [items, listId] of [
+            [draft.convivientes || [], studentField(studentCards()[0], 'convivientes-list').id],
+            [draft.contactos || [], studentField(studentCards()[0], 'contactos-list').id],
+          ]) {
+            items.forEach((item, index) => {
+              const reference = item.reference;
+              if (!reference) return;
+              const select = $$('.person-reference', $(`#${listId}`))[index];
+              if (reference.personIndex !== undefined) {
+                const card = legacyCards[reference.personIndex];
+                select.value = card?.dataset.personId && personas.some((person) => person._id === card.dataset.personId)
+                  ? card.dataset.personId
+                  : card ? `card:${card.dataset.key}` : '';
+              } else {
+                select.value = reference.id || '';
+              }
+            });
+          }
+        }
         $('#select-matricula').value = draft.matricula_id || '';
+        if (loadedCheque) comprobanteActual = loadedCheque;
       } finally {
         restoringDraft = false;
       }
@@ -551,8 +827,7 @@
       card.dataset.key = `persona-${personCardSequence++}`;
       card.dataset.personId = person._id || '';
       card.querySelector('[data-person="nombre_completo"]').value = person.nombre_completo || '';
-      const defaultType = roles.includes('estudiante') ? 'estudiante' : roles.includes('responsable') ? 'apoderado' : 'familiar';
-      card.querySelector('[data-person="tipo_persona"]').value = person.tipo_persona || defaultType;
+      card.querySelector('[data-person="tipo_persona"]').value = person.tipo_persona || 'apoderado';
       card.querySelector('[data-person="rut"]').value = person.rut || '';
       card.querySelector('[data-person="email"]').value = person.email || '';
       card.querySelector('[data-person="fecha_nacimiento"]').value = person.fecha_nacimiento ? String(person.fecha_nacimiento).slice(0, 10) : '';
@@ -592,13 +867,42 @@
       card.querySelector('.add-relation').addEventListener('click', () => addRelation(card.querySelector('.relations-list')));
       card.querySelector('.remove-card').addEventListener('click', () => {
         card.remove();
+        updateGuardianStudentLinks();
         updatePersonReferences();
       });
       card.querySelector('[data-person="nombre_completo"]').addEventListener('input', updatePersonReferences);
       (person.relaciones || []).forEach((relation) => addRelation(card.querySelector('.relations-list'), relation));
       $('#personas-list').appendChild(card);
       updatePersonReferences();
+      updateGuardianStudentLinks();
       return card;
+    }
+
+    function updateGuardianStudentLinks(selectedByCard = new Map()) {
+      $$('.person-card').forEach((card) => {
+        const links = card.querySelector('.student-links');
+        const selected = selectedByCard.get(card.dataset.key) ||
+          new Set($$('.student-link:checked', links).map((checkbox) => checkbox.value));
+        links.replaceChildren();
+        studentCards().forEach((student, index) => {
+          const studentName = student.querySelector('[data-person="nombre_completo"]').value.trim();
+          const checkbox = document.createElement('input');
+          checkbox.type = 'checkbox';
+          checkbox.className = 'student-link';
+          checkbox.value = student.dataset.key;
+          checkbox.checked = selected.has(student.dataset.key);
+          const label = document.createElement('label');
+          label.className = 'check-label';
+          label.append(checkbox, document.createTextNode(studentName || `Estudiante ${index + 1}`));
+          links.appendChild(label);
+        });
+      });
+    }
+
+    function linkedGuardians(student) {
+      return $$('.person-card').filter((card) =>
+        $$('.student-link:checked', card.querySelector('.student-links')).some((checkbox) => checkbox.value === student.dataset.key)
+      );
     }
 
     function collectRelations(card) {
@@ -622,7 +926,7 @@
         const selected = select.value;
         select.replaceChildren(new Option('Sin vínculo a persona', ''));
         personas.forEach((person) => select.add(new Option(person.nombre_completo, person._id)));
-        $$('.person-card').forEach((card) => {
+        [...studentCards(), ...$$('.person-card')].forEach((card) => {
           const name = card.querySelector('[data-person="nombre_completo"]').value.trim();
           const id = card.dataset.personId;
           if (!id || !personas.some((person) => person._id === id)) {
@@ -675,11 +979,11 @@
       if (!selected) return { id: null, name: null };
       if (selected.startsWith('card:')) {
         const key = selected.slice('card:'.length);
-        const card = $$('.person-card').find((item) => item.dataset.key === key);
+        const card = [...studentCards(), ...$$('.person-card')].find((item) => item.dataset.key === key);
         const person = savedPeople.get(key);
         return { id: person?._id || null, name: card?.querySelector('[data-person="nombre_completo"]').value.trim() || null };
       }
-      const card = $$('.person-card').find((item) => item.dataset.personId === selected);
+      const card = [...studentCards(), ...$$('.person-card')].find((item) => item.dataset.personId === selected);
       const person = card
         ? savedPeople.get(card.dataset.key)
         : personas.find((item) => item._id === selected);
@@ -707,24 +1011,30 @@
     }
 
     function personData(card) {
-      const domicilio = {};
-      for (const field of ['calle', 'numero', 'casa', 'departamento', 'comuna']) {
-        domicilio[field] = card.querySelector(`[data-person="domicilio.${field}"]`).value.trim() || null;
-      }
-      return {
+      const fieldValue = (field) => card.querySelector(`[data-person="${field}"]`)?.value.trim() || null;
+      const data = {
         id_organizacion: organizationInput.value.trim(),
-        nombre_completo: card.querySelector('[data-person="nombre_completo"]').value.trim(),
-        tipo_persona: card.querySelector('[data-person="tipo_persona"]').value,
-        rut: card.querySelector('[data-person="rut"]').value.trim() || null,
-        email: card.querySelector('[data-person="email"]').value.trim() || null,
-        fecha_nacimiento: card.querySelector('[data-person="fecha_nacimiento"]').value || null,
-        telefono: card.querySelector('[data-person="telefono"]').value.trim() || null,
-        domicilio,
-        profesion_actividad: card.querySelector('[data-person="profesion_actividad"]').value.trim() || null,
-        lugar_trabajo: card.querySelector('[data-person="lugar_trabajo"]').value.trim() || null,
-        telefono_trabajo: card.querySelector('[data-person="telefono_trabajo"]').value.trim() || null,
-        relaciones: collectRelations(card),
+        nombre_completo: fieldValue('nombre_completo'),
+        tipo_persona: fieldValue('tipo_persona'),
+        rut: fieldValue('rut'),
+        email: fieldValue('email'),
+        fecha_nacimiento: fieldValue('fecha_nacimiento'),
+        telefono: fieldValue('telefono'),
       };
+      if (card.classList.contains('person-card')) {
+        const domicilio = {};
+        for (const field of ['calle', 'numero', 'casa', 'departamento', 'comuna']) {
+          domicilio[field] = fieldValue(`domicilio.${field}`);
+        }
+        Object.assign(data, {
+          domicilio,
+          profesion_actividad: fieldValue('profesion_actividad'),
+          lugar_trabajo: fieldValue('lugar_trabajo'),
+          telefono_trabajo: fieldValue('telefono_trabajo'),
+          relaciones: collectRelations(card),
+        });
+      }
+      return data;
     }
 
     function personIdForRole(role, savedPeople) {
@@ -732,52 +1042,52 @@
       return card ? savedPeople.get(card.dataset.key)?._id : null;
     }
 
-    function healthData(savedPeople, matriculaId, studentId) {
-      const bool = (key) => $(`[data-health="${key}"]`).checked;
+    function healthData(card, savedPeople, matriculaId, studentId) {
+      const bool = (key) => card.querySelector(`[data-health="${key}"]`).checked;
       return {
         id_organizacion: organizationInput.value.trim(),
         id_matricula: matriculaId,
         id_estudiante: studentId,
         condiciones_medicas: {
           procesos_inflamatorios_o_infecciones: bool('procesos_inflamatorios_o_infecciones'),
-          alergias: { presenta: bool('alergias.presenta'), detalle: optionalValue('#alergia-detalle'), manifestacion: optionalValue('#alergia-manifestacion') },
+          alergias: { presenta: bool('alergias.presenta'), detalle: studentOptionalValue(card, 'alergia-detalle'), manifestacion: studentOptionalValue(card, 'alergia-manifestacion') },
           disminucion_agudeza_visual: bool('disminucion_agudeza_visual'),
           hipoacusia: bool('hipoacusia'),
           convulsiones: bool('convulsiones'),
-          dificultades_osteo_articulares: { presenta: bool('dificultades_osteo_articulares.presenta'), detalle: optionalValue('#osteo-detalle') },
-          dificultades_neuromusculares: { presenta: bool('dificultades_neuromusculares.presenta'), detalle: optionalValue('#neuro-detalle') },
+          dificultades_osteo_articulares: { presenta: bool('dificultades_osteo_articulares.presenta'), detalle: studentOptionalValue(card, 'osteo-detalle') },
+          dificultades_neuromusculares: { presenta: bool('dificultades_neuromusculares.presenta'), detalle: studentOptionalValue(card, 'neuro-detalle') },
           diabetes: bool('diabetes'),
           cardiopatias: bool('cardiopatias'),
           asma: bool('asma'),
-          otras_enfermedades: optionalValue('#otras-enfermedades'),
+          otras_enfermedades: studentOptionalValue(card, 'otras-enfermedades'),
           fracturas_recientes: bool('fracturas_recientes'),
           esguinces_o_luxaciones_recientes: bool('esguinces_o_luxaciones_recientes'),
-          otras_lesiones_recientes: optionalValue('#otras-lesiones'),
-          intervenciones_quirurgicas: optionalValue('#intervenciones'),
-          otra_situacion_medica: optionalValue('#otra-situacion'),
+          otras_lesiones_recientes: studentOptionalValue(card, 'otras-lesiones'),
+          intervenciones_quirurgicas: studentOptionalValue(card, 'intervenciones'),
+          otra_situacion_medica: studentOptionalValue(card, 'otra-situacion'),
         },
-        seguro_salud_privado: $('#seguro-privado').checked,
-        centro_convenio: optionalValue('#centro-convenio'),
-        centro_traslado_emergencia: optionalValue('#centro-traslado'),
-        cobertura_salud: optionalValue('#cobertura-salud'),
-        rut_firmante: optionalValue('#rut-firmante'),
+        seguro_salud_privado: studentField(card, 'seguro-privado').checked,
+        centro_convenio: studentOptionalValue(card, 'centro-convenio'),
+        centro_traslado_emergencia: studentOptionalValue(card, 'centro-traslado'),
+        cobertura_salud: studentOptionalValue(card, 'cobertura-salud'),
+        rut_firmante: studentOptionalValue(card, 'rut-firmante'),
         id_apoderado_firmante: personIdForRole('salud_firmante', savedPeople),
-        fecha_firma: dateValue('#fecha-firma-salud'),
-        declaracion_veracidad: $('#declaracion-veracidad').checked,
-        autoriza_uso_en_emergencia: $('#autoriza-emergencia').checked,
-        certifica_aptitud_educacion_fisica: $('#salud-aptitud').checked,
-        autoriza_actividades_deportivas: $('#salud-deportes').checked,
+        fecha_firma: studentDateValue(card, 'fecha-firma-salud'),
+        declaracion_veracidad: studentField(card, 'declaracion-veracidad').checked,
+        autoriza_uso_en_emergencia: studentField(card, 'autoriza-emergencia').checked,
+        certifica_aptitud_educacion_fisica: studentField(card, 'salud-aptitud').checked,
+        autoriza_actividades_deportivas: studentField(card, 'salud-deportes').checked,
       };
     }
 
-    function checkboxValues(selector, data) {
-      $$(selector).forEach((checkbox) => {
+    function checkboxValues(card, selector, data) {
+      $$(selector, card).forEach((checkbox) => {
         checkbox.checked = Boolean(data?.[checkbox.dataset.field]);
       });
     }
 
-    function setHealthCheckboxes(conditions = {}) {
-      $$('[data-health]').forEach((checkbox) => {
+    function setHealthCheckboxes(card, conditions = {}) {
+      $$('[data-health]', card).forEach((checkbox) => {
         const path = checkbox.dataset.health.split('.');
         let current = conditions;
         path.forEach((part) => { current = current?.[part]; });
@@ -785,33 +1095,32 @@
       });
     }
 
-    function populateHealth(record = {}) {
+    function populateHealth(card, record = {}) {
       const conditions = record.condiciones_medicas || {};
-      setHealthCheckboxes(conditions);
-      setInput('#alergia-detalle', conditions.alergias?.detalle);
-      setInput('#alergia-manifestacion', conditions.alergias?.manifestacion);
-      setInput('#osteo-detalle', conditions.dificultades_osteo_articulares?.detalle);
-      setInput('#neuro-detalle', conditions.dificultades_neuromusculares?.detalle);
-      setInput('#otras-enfermedades', conditions.otras_enfermedades);
-      setInput('#otras-lesiones', conditions.otras_lesiones_recientes);
-      setInput('#intervenciones', conditions.intervenciones_quirurgicas);
-      setInput('#otra-situacion', conditions.otra_situacion_medica);
-      setInput('#cobertura-salud', record.cobertura_salud);
-      setInput('#centro-convenio', record.centro_convenio);
-      setInput('#centro-traslado', record.centro_traslado_emergencia);
-      setInput('#rut-firmante', record.rut_firmante);
-      setDate('#fecha-firma-salud', record.fecha_firma);
-      $('#seguro-privado').checked = Boolean(record.seguro_salud_privado);
-      $('#declaracion-veracidad').checked = Boolean(record.declaracion_veracidad);
-      $('#autoriza-emergencia').checked = Boolean(record.autoriza_uso_en_emergencia);
-      $('#salud-aptitud').checked = Boolean(record.certifica_aptitud_educacion_fisica);
-      $('#salud-deportes').checked = Boolean(record.autoriza_actividades_deportivas);
+      setHealthCheckboxes(card, conditions);
+      const set = (id, value) => { studentField(card, id).value = value == null ? '' : value; };
+      set('alergia-detalle', conditions.alergias?.detalle);
+      set('alergia-manifestacion', conditions.alergias?.manifestacion);
+      set('osteo-detalle', conditions.dificultades_osteo_articulares?.detalle);
+      set('neuro-detalle', conditions.dificultades_neuromusculares?.detalle);
+      set('otras-enfermedades', conditions.otras_enfermedades);
+      set('otras-lesiones', conditions.otras_lesiones_recientes);
+      set('intervenciones', conditions.intervenciones_quirurgicas);
+      set('otra-situacion', conditions.otra_situacion_medica);
+      set('cobertura-salud', record.cobertura_salud);
+      set('centro-convenio', record.centro_convenio);
+      set('centro-traslado', record.centro_traslado_emergencia);
+      set('rut-firmante', record.rut_firmante);
+      set('fecha-firma-salud', record.fecha_firma ? String(record.fecha_firma).slice(0, 10) : '');
+      studentField(card, 'seguro-privado').checked = Boolean(record.seguro_salud_privado);
+      studentField(card, 'declaracion-veracidad').checked = Boolean(record.declaracion_veracidad);
+      studentField(card, 'autoriza-emergencia').checked = Boolean(record.autoriza_uso_en_emergencia);
+      studentField(card, 'salud-aptitud').checked = Boolean(record.certifica_aptitud_educacion_fisica);
+      studentField(card, 'salud-deportes').checked = Boolean(record.autoriza_actividades_deportivas);
     }
 
     function personRolesFor(matricula, ficha, comprobante) {
       return [
-        ['estudiante', matricula?.id_estudiante],
-        ['responsable', matricula?.id_responsable_legal],
         ['segundo_progenitor', matricula?.id_segundo_progenitor],
         ['apoderado_suplente', matricula?.id_apoderado_suplente],
         ['comprobante_apoderado', matricula?.comprobante_matricula?.id_apoderado],
@@ -820,69 +1129,62 @@
       ];
     }
 
-    function populateMatricula(record, ficha, comprobante) {
-      matriculaActual = record || null;
-      fichaSaludActual = ficha || null;
-      comprobanteActual = comprobante || null;
-      $('#personas-list').replaceChildren();
-      $('#convivientes-list').replaceChildren();
-      $('#contactos-list').replaceChildren();
-      $('#cheques-list').replaceChildren();
-
-      setInput('#anio-escolar', record?.anio_escolar || new Date().getFullYear());
-      setInput('#curso', record?.curso);
-      setInput('#edad', record?.edad_al_31_03);
-      setInput('#colegio-procedencia', record?.colegio_procedencia);
-      setInput('#diagnostico', record?.diagnostico_relevante);
-      setDate('#contrato-firma', record?.contrato?.fecha_firma);
-      setDate('#contrato-inicio', record?.contrato?.fecha_inicio_vigencia);
-      setDate('#contrato-termino', record?.contrato?.fecha_termino_vigencia);
-      checkboxValues('#declaraciones input', record?.declaraciones || {});
-      setDate('#comprobante-fecha', record?.comprobante_matricula?.fecha_entrega);
-      setInput('#comprobante-folio', record?.comprobante_matricula?.folio);
-
-      const rolesById = new Map();
-      personRolesFor(record, ficha, comprobante).forEach(([role, personId]) => {
-        if (!personId) return;
-        const id = String(personId);
-        if (!rolesById.has(id)) rolesById.set(id, []);
-        rolesById.get(id).push(role);
-      });
-      const linkedIds = new Set(rolesById.keys());
-      (record?.personas_con_quien_vive || []).forEach((item) => { if (item.persona_id) linkedIds.add(String(item.persona_id)); });
-      (record?.contactos_emergencia || []).forEach((item) => { if (item.persona_id) linkedIds.add(String(item.persona_id)); });
-
-      linkedIds.forEach((id) => {
-        const person = personas.find((item) => String(item._id) === id);
-        if (person) addPersonCard(person, rolesById.get(id) || []);
-      });
-      if (!$$('.person-card [data-role="estudiante"]:checked').length) addPersonCard({}, ['estudiante']);
-      if (!record) addPersonCard({}, ['responsable']);
-
-      (record?.personas_con_quien_vive || []).forEach((item) => addRepeatRow('convivientes-list', item));
-      if (!record?.personas_con_quien_vive?.length) addRepeatRow('convivientes-list');
-      (record?.contactos_emergencia || []).forEach((item) => addRepeatRow('contactos-list', item));
-      if (!record?.contactos_emergencia?.length) addRepeatRow('contactos-list');
-      (comprobante?.cheques || []).forEach((item) => addRepeatRow('cheques-list', item));
-      if (!comprobante?.cheques?.length) addRepeatRow('cheques-list');
-
-      populateHealth(ficha || {});
-      setInput('#banco', comprobante?.banco);
-      setInput('#cuenta-corriente', comprobante?.cuenta_corriente);
-      setInput('#titular', comprobante?.nombre_titular_cuenta);
-      setInput('#rut-titular', comprobante?.rut_titular_cuenta);
-      setInput('#telefono-titular', comprobante?.telefono_titular_cuenta);
-      setInput('#email-titular', comprobante?.email_titular_cuenta);
-      setDate('#fecha-firma-cheques', comprobante?.fecha_firma);
-      setInput('#total-cheques', comprobante?.total_cheques);
-      setInput('#monto-total', comprobante?.monto_total);
-      $('#save-button').textContent = 'Guardar datos';
+    function populateMatricula(card, record, ficha, comprobante) {
+      card.dataset.matriculaId = record?._id || '';
+      card.dataset.fichaId = ficha?._id || '';
+      card.dataset.personId = record?.id_estudiante || '';
+      const student = personas.find((person) => String(person._id) === String(record?.id_estudiante));
+      for (const field of ['nombre_completo', 'rut', 'fecha_nacimiento', 'email', 'telefono']) {
+        const input = card.querySelector(`[data-person="${field}"]`);
+        if (input) input.value = field === 'fecha_nacimiento' && student?.[field]
+          ? String(student[field]).slice(0, 10)
+          : student?.[field] || '';
+      }
+      card.querySelector('.existing-student').value = student?._id || '';
+      const set = (id, value) => {
+        const input = studentField(card, id);
+        input.value = input.type === 'date' && value ? String(value).slice(0, 10) : value == null ? '' : value;
+      };
+      set('anio-escolar', 2027);
+      set('curso', record?.curso);
+      set('edad', record?.edad_al_31_03);
+      set('colegio-procedencia', record?.colegio_procedencia);
+      set('diagnostico', record?.diagnostico_relevante);
+      set('contrato-firma', record?.contrato?.fecha_firma);
+      set('contrato-inicio', record?.contrato?.fecha_inicio_vigencia);
+      set('contrato-termino', record?.contrato?.fecha_termino_vigencia);
+      checkboxValues(card, '[data-field]', record?.declaraciones || {});
+      set('comprobante-fecha', record?.comprobante_matricula?.fecha_entrega);
+      set('comprobante-folio', record?.comprobante_matricula?.folio);
+      for (const [list, key] of [['convivientes-list', 'personas_con_quien_vive'], ['contactos-list', 'contactos_emergencia']]) {
+        const listElement = studentField(card, list);
+        listElement.replaceChildren();
+        (record?.[key] || []).forEach((item) => addRepeatRow(listElement.id, item));
+        if (!record?.[key]?.length) addRepeatRow(listElement.id);
+      }
+      populateHealth(card, ficha || {});
+      if (comprobante) {
+        comprobanteActual = comprobante;
+        const chequeList = $('#cheques-list');
+        chequeList.replaceChildren();
+        (comprobante.cheques || []).forEach((item) => addRepeatRow('cheques-list', item));
+        if (!comprobante.cheques?.length) addRepeatRow('cheques-list');
+        setInput('#banco', comprobante.banco);
+        setInput('#cuenta-corriente', comprobante.cuenta_corriente);
+        setInput('#titular', comprobante.nombre_titular_cuenta);
+        setInput('#rut-titular', comprobante.rut_titular_cuenta);
+        setInput('#telefono-titular', comprobante.telefono_titular_cuenta);
+        setInput('#email-titular', comprobante.email_titular_cuenta);
+        setDate('#fecha-firma-cheques', comprobante.fecha_firma);
+        setInput('#total-cheques', comprobante.total_cheques);
+        setInput('#monto-total', comprobante.monto_total);
+      }
       updatePersonReferences();
     }
 
     async function loadMatricula(id) {
       if (!id) {
-        populateMatricula(null, null, null);
+        resetStudents();
         return;
       }
       showStatus('Cargando matrícula...');
@@ -891,7 +1193,29 @@
       const healthRecords = await request(apiPath(`/api/info_matricula/fichas_salud?id_matricula=${encodeURIComponent(id)}`));
       const chequeRecords = await request(apiPath(`/api/info_matricula/comprobantes_cheques?anio_escolar=${encodeURIComponent(record.anio_escolar)}`));
       const cheque = chequeRecords.find((item) => (item.id_matriculas || []).some((entry) => String(entry) === String(id)));
-      populateMatricula(record, healthRecords[0] || null, cheque || null);
+      resetStudents();
+      const card = studentCards()[0];
+      populateMatricula(card, record, healthRecords[0] || null, cheque || null);
+      $('#personas-list').replaceChildren();
+      const rolesById = new Map();
+      personRolesFor(record, healthRecords[0], cheque).forEach(([role, personId]) => {
+        if (!personId) return;
+        const key = String(personId);
+        if (!rolesById.has(key)) rolesById.set(key, []);
+        rolesById.get(key).push(role);
+      });
+      if (record.id_responsable_legal && !rolesById.has(String(record.id_responsable_legal))) {
+        rolesById.set(String(record.id_responsable_legal), []);
+      }
+      rolesById.forEach((roles, personId) => {
+        const person = personas.find((item) => String(item._id) === personId);
+        if (person) addPersonCard(person, roles);
+      });
+      updateGuardianStudentLinks(new Map($$('.person-card').map((parent) => [
+        parent.dataset.key,
+        new Set(String(parent.dataset.personId) === String(record.id_responsable_legal) ? [card.dataset.key] : []),
+      ])));
+      card.querySelector('.existing-student').value = card.dataset.personId;
       showStatus('');
     }
 
@@ -902,11 +1226,6 @@
         const student = personas.find((person) => String(person._id) === String(record.id_estudiante));
         select.add(new Option(`${student?.nombre_completo || 'Estudiante'} · ${record.anio_escolar} · ${record.curso || 'Sin curso'}`, record._id));
       });
-      const requestedId = params.get('id_matricula');
-      if (requestedId) {
-        select.value = requestedId;
-        if (select.value) loadMatricula(requestedId).catch((error) => showStatus(error.message, 'error'));
-      }
     }
 
     async function saveForm(event) {
@@ -917,76 +1236,97 @@
       $('#save-button').disabled = true;
       try {
         await saveDraftNow();
-        const cards = $$('.person-card');
-        const studentCards = cards.filter((card) => card.querySelector('[data-role="estudiante"]').checked);
-        if (studentCards.length !== 1) throw new Error('Seleccione exactamente una persona como estudiante.');
-        if (studentCards[0].querySelector('[data-person="tipo_persona"]').value !== 'estudiante') {
-          throw new Error('El tipo de persona del estudiante debe ser "Estudiante".');
-        }
-        for (const role of ['responsable', 'segundo_progenitor', 'apoderado_suplente', 'comprobante_apoderado', 'salud_firmante', 'cheque_firmante']) {
-          if (cards.filter((card) => card.querySelector(`[data-role="${role}"]`).checked).length > 1) {
+        const students = studentCards();
+        const parents = $$('.person-card');
+        if (!students.length) throw new Error('Agregue al menos un estudiante.');
+        for (const role of ['segundo_progenitor', 'apoderado_suplente', 'comprobante_apoderado', 'salud_firmante', 'cheque_firmante']) {
+          if (parents.filter((card) => card.querySelector(`[data-role="${role}"]`).checked).length > 1) {
             throw new Error(`Seleccione solo una persona para el rol "${role.replaceAll('_', ' ')}".`);
           }
         }
-        for (const card of cards) {
+        for (const card of [...students, ...parents]) {
           if (!card.querySelector('[data-person="nombre_completo"]').value.trim()) throw new Error('Cada persona debe tener nombre completo.');
+        }
+        for (const student of students) {
+          if (linkedGuardians(student).length > 1) {
+            throw new Error(`Seleccione solo un apoderado para ${student.querySelector('[data-person="nombre_completo"]').value.trim()}.`);
+          }
         }
 
         const savedPeople = new Map();
-        for (const card of cards) {
+        for (const card of [...students, ...parents]) {
           const data = personData(card);
           const id = card.dataset.personId;
           const saved = id
             ? await send('PUT', `/api/personas/${encodeURIComponent(id)}`, data)
             : await send('POST', '/api/personas', data);
           savedPeople.set(card.dataset.key, saved);
+          card.dataset.personId = saved._id;
+          const existing = card.querySelector('.existing-person, .existing-student');
+          if (existing) existing.value = saved._id;
         }
-        const studentId = personIdForRole('estudiante', savedPeople);
-        if (!studentId) throw new Error('No fue posible guardar los datos del estudiante.');
-        const roles = Object.fromEntries(
-          ['responsable', 'segundo_progenitor', 'apoderado_suplente', 'comprobante_apoderado'].map((role) => [role, personIdForRole(role, savedPeople)])
-        );
-        const matriculaData = {
-          id_organizacion: organizationInput.value.trim(),
-          id_estudiante: studentId,
-          anio_escolar: Number(value('#anio-escolar')),
-          curso: optionalValue('#curso'),
-          edad_al_31_03: value('#edad') ? Number(value('#edad')) : null,
-          colegio_procedencia: optionalValue('#colegio-procedencia'),
-          diagnostico_relevante: optionalValue('#diagnostico'),
-          personas_con_quien_vive: collectList('convivientes-list', 'conviviente', savedPeople),
-          contactos_emergencia: collectList('contactos-list', 'contacto', savedPeople).map((item) => ({ ...item, persona_id: item.persona_id || null })),
-          id_responsable_legal: roles.responsable,
-          id_segundo_progenitor: roles.segundo_progenitor,
-          id_apoderado_suplente: roles.apoderado_suplente,
-          contrato: {
-            fecha_firma: dateValue('#contrato-firma'),
-            fecha_inicio_vigencia: dateValue('#contrato-inicio'),
-            fecha_termino_vigencia: dateValue('#contrato-termino'),
-          },
-          declaraciones: Object.fromEntries($$('#declaraciones [data-field]').map((checkbox) => [checkbox.dataset.field, checkbox.checked])),
-          comprobante_matricula: {
-            id_apoderado: roles.comprobante_apoderado,
-            fecha_entrega: dateValue('#comprobante-fecha'),
-            folio: optionalValue('#comprobante-folio'),
-          },
-        };
-        const matricula = matriculaActual
-          ? await send('PUT', `/api/info_matricula/matriculas/${encodeURIComponent(matriculaActual._id)}`, matriculaData)
-          : await send('POST', '/api/info_matricula/matriculas', matriculaData);
-
-        const fichaData = healthData(savedPeople, matricula._id, studentId);
-        const ficha = fichaSaludActual
-          ? await send('PUT', `/api/info_matricula/fichas_salud/${encodeURIComponent(fichaSaludActual._id)}`, fichaData)
-          : await send('POST', '/api/info_matricula/fichas_salud', fichaData);
-
+        const savedRecords = [];
+        for (const card of students) {
+          const student = savedPeople.get(card.dataset.key);
+          if (!student?._id) throw new Error('No fue posible guardar los datos del estudiante.');
+          const guardians = linkedGuardians(card);
+          const roleId = (role) => {
+            const parent = guardians.find((item) => item.querySelector(`[data-role="${role}"]`)?.checked);
+            return parent ? savedPeople.get(parent.dataset.key)?._id : null;
+          };
+          const matriculaData = {
+            id_organizacion: organizationInput.value.trim(),
+            id_estudiante: student._id,
+            anio_escolar: 2027,
+            curso: studentOptionalValue(card, 'curso'),
+            edad_al_31_03: studentValue(card, 'edad') ? Number(studentValue(card, 'edad')) : null,
+            colegio_procedencia: studentOptionalValue(card, 'colegio-procedencia'),
+            diagnostico_relevante: studentOptionalValue(card, 'diagnostico'),
+            personas_con_quien_vive: collectList(studentField(card, 'convivientes-list').id, 'conviviente', savedPeople),
+            contactos_emergencia: collectList(studentField(card, 'contactos-list').id, 'contacto', savedPeople).map((item) => ({ ...item, persona_id: item.persona_id || null })),
+            id_responsable_legal: guardians[0] ? savedPeople.get(guardians[0].dataset.key)?._id : null,
+            id_segundo_progenitor: roleId('segundo_progenitor'),
+            id_apoderado_suplente: roleId('apoderado_suplente'),
+            contrato: {
+              fecha_firma: studentDateValue(card, 'contrato-firma'),
+              fecha_inicio_vigencia: studentDateValue(card, 'contrato-inicio'),
+              fecha_termino_vigencia: studentDateValue(card, 'contrato-termino'),
+            },
+            declaraciones: Object.fromEntries($$('[data-field]', studentField(card, 'declaraciones')).map((checkbox) => [checkbox.dataset.field, checkbox.checked])),
+            comprobante_matricula: {
+              id_apoderado: roleId('comprobante_apoderado'),
+              fecha_entrega: studentDateValue(card, 'comprobante-fecha'),
+              folio: studentOptionalValue(card, 'comprobante-folio'),
+            },
+          };
+          const matricula = card.dataset.matriculaId
+            ? await send('PUT', `/api/info_matricula/matriculas/${encodeURIComponent(card.dataset.matriculaId)}`, matriculaData)
+            : await send('POST', '/api/info_matricula/matriculas', matriculaData);
+          const fichaData = healthData(card, savedPeople, matricula._id, student._id);
+          const fichaId = card.dataset.fichaId;
+          const ficha = fichaId
+            ? await send('PUT', `/api/info_matricula/fichas_salud/${encodeURIComponent(fichaId)}`, fichaData)
+            : await send('POST', '/api/info_matricula/fichas_salud', fichaData);
+          card.dataset.matriculaId = matricula._id;
+          card.dataset.fichaId = ficha._id;
+          savedRecords.push({ card, person: student, matricula });
+        }
         const chequeRows = collectList('cheques-list', 'cheque', savedPeople);
-        const previousStudents = (comprobanteActual?.alumnos || []).filter((item) => String(item.id_estudiante) !== String(studentId));
+        const savedStudentIds = new Set(savedRecords.map(({ person }) => String(person._id)));
+        const previousStudents = (comprobanteActual?.alumnos || []).filter((item) => !savedStudentIds.has(String(item.id_estudiante)));
+        const savedMatriculaIds = new Set(savedRecords.map(({ matricula }) => String(matricula._id)));
+        const preservedMatriculaIds = (comprobanteActual?.id_matriculas || [])
+          .map(String)
+          .filter((id) => !savedMatriculaIds.has(id));
         const chequeData = {
           id_organizacion: organizationInput.value.trim(),
-          anio_escolar: Number(value('#anio-escolar')),
-          id_matriculas: [...new Set([...(comprobanteActual?.id_matriculas || []).map(String).filter((id) => id !== String(matricula._id)), String(matricula._id)])],
-          alumnos: [...previousStudents, { id_estudiante: studentId, nombre_completo: studentCards[0].querySelector('[data-person="nombre_completo"]').value.trim(), curso: optionalValue('#curso') }],
+          anio_escolar: 2027,
+          id_matriculas: [...new Set([...preservedMatriculaIds, ...savedRecords.map(({ matricula }) => String(matricula._id))])],
+          alumnos: [...previousStudents, ...savedRecords.map(({ card, person }) => ({
+            id_estudiante: person._id,
+            nombre_completo: card.querySelector('[data-person="nombre_completo"]').value.trim(),
+            curso: studentOptionalValue(card, 'curso'),
+          }))],
           total_cheques: value('#total-cheques') ? Number(value('#total-cheques')) : chequeRows.length,
           monto_total: value('#monto-total') ? Number(value('#monto-total')) : chequeRows.reduce((total, item) => total + (Number(item.monto) || 0), 0),
           banco: optionalValue('#banco'),
@@ -1003,21 +1343,17 @@
           ? await send('PUT', `/api/info_matricula/comprobantes_cheques/${encodeURIComponent(comprobanteActual._id)}`, chequeData)
           : await send('POST', '/api/info_matricula/comprobantes_cheques', chequeData);
 
-        matriculaActual = matricula;
-        fichaSaludActual = ficha;
         comprobanteActual = comprobante;
-        cards.forEach((card) => {
+        parents.forEach((card) => {
           const saved = savedPeople.get(card.dataset.key);
-          if (saved) {
-            card.dataset.personId = saved._id;
-            const existing = card.querySelector('.existing-person');
-            existing.dataset.selectedId = saved._id;
-          }
+          if (saved) card.querySelector('.existing-person').dataset.selectedId = saved._id;
         });
         personas = await request(apiPath('/api/personas'));
         matriculas = await request(apiPath('/api/info_matricula/matriculas'));
         populateMatriculaOptions();
-        $('#select-matricula').value = matricula._id;
+        $('#select-matricula').value = savedRecords[0].matricula._id;
+        updatePersonReferences();
+        updateGuardianStudentLinks();
         if (changeRevision === savingRevision) {
           await saveDraftNow();
           $('#save-button').disabled = true;
@@ -1044,12 +1380,13 @@
           request(`/api/personas?id_organizacion=${organization}`),
           request(`/api/info_matricula/matriculas?id_organizacion=${organization}`),
         ]);
+        initializeStudentCard(studentCards()[0]);
         populateMatriculaOptions();
         if (params.get('id_matricula')) {
           await loadMatricula(params.get('id_matricula'));
         } else {
           const draftResponse = await request(draftUrl());
-          if (!await restoreDraft(draftResponse.borrador)) populateMatricula(null, null, null);
+          if (!await restoreDraft(draftResponse.borrador)) resetStudents();
         }
         $('#loading').classList.add('hidden');
         $('#matricula-form').classList.remove('hidden');
@@ -1061,19 +1398,24 @@
     }
 
     $('#add-persona').addEventListener('click', () => addPersonCard());
-    $$('.add-repeat').forEach((button) => button.addEventListener('click', () => addRepeatRow(button.dataset.list)));
+    $('#add-student').addEventListener('click', () => addStudentCard());
     $('#load-matricula').addEventListener('click', () => {
       loadMatricula($('#select-matricula').value).catch((error) => showStatus(error.message, 'error'));
     });
     $('#reset-button').addEventListener('click', () => {
       $('#select-matricula').value = '';
-      populateMatricula(null, null, null);
+      resetStudents();
       scheduleDraftSave();
     });
-    $('#matricula-form').addEventListener('input', scheduleDraftSave);
+    $('#matricula-form').addEventListener('input', (event) => {
+      if (event.target.matches('.student-card [data-person="nombre_completo"]')) updateGuardianStudentLinks();
+      scheduleDraftSave();
+    });
     $('#matricula-form').addEventListener('change', scheduleDraftSave);
     $('#matricula-form').addEventListener('click', (event) => {
-      if (event.target.closest('#add-persona, .add-repeat, .add-relation, .remove-card')) {
+      const addRepeat = event.target.closest('.add-repeat');
+      if (addRepeat) addRepeatRow(addRepeat.dataset.list);
+      if (event.target.closest('#add-persona, #add-student, .add-repeat, .add-relation, .remove-card, .remove-student')) {
         scheduleDraftSave();
       }
     });

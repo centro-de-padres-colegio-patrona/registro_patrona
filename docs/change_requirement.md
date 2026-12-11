@@ -64,5 +64,5 @@ Segunda seccion: Madre, Padre o Tutor Legal. Ademas agregar un checkbox para def
 La seccion de cheques esta correcta.
 
 ## Checklist:
-Implementation Status: Pending
+Implementation Status: Implemented (branch f003-reestructuracion-formulario)
 Manual Test Status: Pending

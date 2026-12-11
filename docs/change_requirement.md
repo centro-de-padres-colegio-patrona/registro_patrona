@@ -98,3 +98,28 @@ Las listas de convivientes y contactos reciben IDs únicos al inicializar cada e
 ## Checklist
 Implementation Status: Implemented (branch B003-error-form-matricula)
 Manual Test Status: Pending
+
+
+# B003-002:
+
+## Descripcion:
+Al hacer click en la opcion Formulario de Matricula en el panel lateral izquierdo, aparece el siguiente mensaje: 
+Complete los datos del estudiante, sus apoderados y los antecedentes requeridos para la matrícula.
+
+No fue posible cargar el formulario: Cannot set properties of null (setting 'value')
+Cannot set properties of null (setting 'value')
+
+Los mensajes de log de consola del formulario:
+authenticated:295 cargarContenido: url= form_matricula.html?id_organizacion=cpa_patrona emailUsuario= l.herreramena@gmail.com
+form_matricula.html?id_organizacion=cpa_patrona&user_email=l.herreramena%40gmail.com:1402 [form_matricula] Inicializando formulario: {organization: 'cpa_patrona'}
+form_matricula.html?id_organizacion=cpa_patrona&user_email=l.herreramena%40gmail.com:1414 [form_matricula] Datos iniciales cargados: {personas: 0, matriculas: 0}
+form_matricula.html?id_organizacion=cpa_patrona&user_email=l.herreramena%40gmail.com:1429 [form_matricula] Error de inicialización: TypeError: Cannot set properties of null (setting 'value')
+    at set (form_matricula.html?id_organizacion=cpa_patrona&user_email=l.herreramena%40gmail.com:1129:65)
+    at populateHealth (form_matricula.html?id_organizacion=cpa_patrona&user_email=l.herreramena%40gmail.com:1130:7)
+    at initializeStudentCard (form_matricula.html?id_organizacion=cpa_patrona&user_email=l.herreramena%40gmail.com:450:9)
+    at initialize (form_matricula.html?id_organizacion=cpa_patrona&user_email=l.herreramena%40gmail.com:1418:9)
+initialize @ form_matricula.html?id_organizacion=cpa_patrona&user_email=l.herreramena%40gmail.com:1429
+await in initialize
+(anonymous) @ form_matricula.html?id_organizacion=cpa_patrona&user_email=l.herreramena%40gmail.com:1474
+
+Buscar solucion al problema. Agregar mensajes de logs a console.

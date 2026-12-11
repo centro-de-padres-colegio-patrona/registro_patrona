@@ -45,7 +45,7 @@ Ademas, crear en docs/ los documentos de especificaciones de diseno de cada impl
 Finalmente, actualizar la seccion ## Checklist de F002
 
 ## Checklist:
-Implementation Status: Pending
+Implementation Status: Implemented (branch f002-formulario-matricula)
 Manual Test Status: Pending
 
 

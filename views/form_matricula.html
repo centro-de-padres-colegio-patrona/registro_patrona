@@ -382,6 +382,11 @@
     const studentValue = (card, id) => studentField(card, id).value.trim();
     const studentOptionalValue = (card, id) => studentValue(card, id) || null;
     const studentDateValue = (card, id) => studentValue(card, id) || null;
+    const repeatListConfig = {
+      'convivientes-list': { templateId: 'conviviente-template', prefix: 'conviviente' },
+      'contactos-list': { templateId: 'contacto-template', prefix: 'contacto' },
+      'cheques-list': { templateId: 'cheque-template', prefix: 'cheque' },
+    };
 
     function initializeStudentCard(card, record = null, ficha = null) {
       const key = card.dataset.key || `estudiante-${studentCardSequence++}`;
@@ -938,24 +943,47 @@
     }
 
     function addRepeatRow(listId, data = {}) {
-      const templateId = {
-        'convivientes-list': 'conviviente-template',
-        'contactos-list': 'contacto-template',
-        'cheques-list': 'cheque-template',
-      }[listId];
-      const row = $(`#${templateId}`).content.cloneNode(true).firstElementChild;
-      const prefix = {
-        'convivientes-list': 'conviviente',
-        'contactos-list': 'contacto',
-        'cheques-list': 'cheque',
-      }[listId];
+      const list = document.getElementById(listId);
+      if (!list) {
+        console.error('[form_matricula] No se encontró la lista repetible:', { listId });
+        throw new Error(`No se encontró la lista repetible "${listId}".`);
+      }
+      const baseListId = list.dataset.studentField || list.id;
+      const config = repeatListConfig[baseListId];
+      if (!config) {
+        console.error('[form_matricula] Lista repetible sin configuración:', { listId, baseListId });
+        throw new Error(`La lista repetible "${baseListId}" no tiene una plantilla configurada.`);
+      }
+      const template = document.getElementById(config.templateId);
+      if (!template?.content) {
+        console.error('[form_matricula] No se encontró la plantilla de lista repetible:', {
+          listId,
+          baseListId,
+          templateId: config.templateId,
+        });
+        throw new Error(`No se encontró la plantilla "${config.templateId}".`);
+      }
+      console.debug('[form_matricula] Agregando fila repetible:', {
+        listId,
+        baseListId,
+        templateId: config.templateId,
+      });
+      const row = template.content.cloneNode(true).firstElementChild;
+      if (!row) {
+        console.error('[form_matricula] La plantilla repetible no contiene una fila:', {
+          listId,
+          templateId: config.templateId,
+        });
+        throw new Error(`La plantilla "${config.templateId}" no contiene una fila.`);
+      }
+      const { prefix } = config;
       for (const input of $$(`[data-${prefix}]`, row)) {
         const field = input.dataset[prefix];
         if (input.type === 'date') input.value = data[field] ? String(data[field]).slice(0, 10) : '';
         else input.value = data[field] == null ? '' : data[field];
       }
       if (prefix === 'contacto' && !data.prioridad) {
-        const count = $$('.repeat-card', $(`#${listId}`)).length;
+        const count = $$('.repeat-card', list).length;
         row.querySelector('[data-contacto="prioridad"]').value = String(Math.min(count + 1, 4));
       }
       const reference = row.querySelector('.person-reference');
@@ -968,7 +996,7 @@
         });
       }
       row.querySelector('.remove-card').addEventListener('click', () => row.remove());
-      $(`#${listId}`).appendChild(row);
+      list.appendChild(row);
       updatePersonReferences();
       if (reference) reference.value = data.persona_id || '';
       return row;
@@ -1371,6 +1399,9 @@
 
     async function initialize() {
       try {
+        console.info('[form_matricula] Inicializando formulario:', {
+          organization: organizationInput.value.trim(),
+        });
         const config = await request('/api/config');
         apiKey = config.apiKey || '';
         if (!apiKey) throw new Error('No fue posible obtener la clave de acceso a la API.');
@@ -1380,6 +1411,10 @@
           request(`/api/personas?id_organizacion=${organization}`),
           request(`/api/info_matricula/matriculas?id_organizacion=${organization}`),
         ]);
+        console.info('[form_matricula] Datos iniciales cargados:', {
+          personas: personas.length,
+          matriculas: matriculas.length,
+        });
         initializeStudentCard(studentCards()[0]);
         populateMatriculaOptions();
         if (params.get('id_matricula')) {

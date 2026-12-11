@@ -110,6 +110,13 @@ const userSchema = new mongoose.Schema({
   historialEmail: [userHistorialSchema],
 });
 
+const matriculaBorradorSchema = new mongoose.Schema({
+  id_usuario: { type: String, required: true },
+  id_organizacion: { type: String, required: true },
+  borrador: { type: mongoose.Schema.Types.Mixed, required: true },
+}, { timestamps: { createdAt: 'fecha_creacion', updatedAt: 'fecha_actualizacion' } });
+matriculaBorradorSchema.index({ id_usuario: 1, id_organizacion: 1 }, { unique: true });
+
 const userActionsSchema = new mongoose.Schema({
   fecha: { type: Date, default: Date.now },
   action: { type: String, required: true },
@@ -923,6 +930,7 @@ async function registerUserLoginEvent({
 module.exports.connectToDB = connectToDB;
 
 module.exports.usersDB = mongoose.model('users', userSchema);
+module.exports.matriculaBorradoresDB = mongoose.model('MatriculaBorrador', matriculaBorradorSchema, 'matricula_borradores');
 module.exports.listadoCursosDB = mongoose.model('listado_cursos', cursoSchema);
 module.exports.pagosDB = mongoose.model('pagos', pagosSchema);
 module.exports.cursoBloqueMap = mongoose.model('cursoBloqueMap', cursoBloqueMapSchema, 'cursoBloqueMap');

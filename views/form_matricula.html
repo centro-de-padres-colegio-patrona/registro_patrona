@@ -1,0 +1,1100 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Formulario de matrícula</title>
+  <link rel="stylesheet" href="/styles.css">
+  <style>
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background: #f1f4f9;
+      color: #333;
+      padding: 20px;
+    }
+
+    h1 { margin: 0 0 18px; font-size: 1.6rem; }
+    h2 { margin: 0 0 16px; font-size: 1.15rem; }
+    h3 { margin: 0; font-size: 1rem; }
+    .page { max-width: 1100px; margin: 0 auto; }
+    .section-header { display: flex; align-items: center; gap: 10px; margin: 28px 0 12px; }
+    .section-header h2 { margin: 0; color: #444; text-transform: uppercase; letter-spacing: .5px; }
+    .section-icon { font-size: 1.2rem; }
+    .form-card {
+      background: #fff;
+      border-radius: 10px;
+      border-left: 5px solid #4A90E2;
+      box-shadow: 0 2px 10px rgba(0,0,0,.08);
+      padding: 20px 24px;
+      margin-bottom: 12px;
+    }
+    .form-row { display: flex; gap: 16px; flex-wrap: wrap; }
+    .form-field { flex: 1; min-width: 180px; margin-bottom: 14px; }
+    .form-field--small { max-width: 140px; }
+    .form-field label {
+      display: block;
+      font-size: .8rem;
+      font-weight: 600;
+      color: #666;
+      margin-bottom: 5px;
+      text-transform: uppercase;
+      letter-spacing: .3px;
+    }
+    input, select, textarea {
+      width: 100%;
+      box-sizing: border-box;
+      padding: 9px 12px;
+      border: 1.5px solid #ddd;
+      border-radius: 7px;
+      font: inherit;
+      font-size: .92rem;
+      background: #fafafa;
+    }
+    input:focus, select:focus, textarea:focus { outline: none; border-color: #4A90E2; background: #fff; }
+    textarea { min-height: 76px; resize: vertical; }
+    .check-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 8px 16px; }
+    .check-label { display: flex; align-items: center; gap: 8px; color: #555; font-size: .9rem; }
+    .check-label input { width: 16px; height: 16px; margin: 0; }
+    .person-card, .repeat-card { border: 1px solid #e1e6ed; border-radius: 8px; padding: 16px; margin-bottom: 12px; }
+    .card-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+    .role-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 8px 16px; margin: 8px 0 16px; }
+    .btn {
+      border: 1.5px solid #4A90E2;
+      border-radius: 7px;
+      padding: 9px 16px;
+      background: #fff;
+      color: #357abd;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn:hover { background: #f0f7ff; }
+    .btn-primary { background: #4A90E2; color: #fff; }
+    .btn-primary:hover { background: #357abd; }
+    .btn-danger { border-color: #e74c3c; color: #e74c3c; }
+    .btn-danger:hover { background: #e74c3c; color: #fff; }
+    .actions { display: flex; justify-content: center; gap: 12px; margin: 24px 0; }
+    #status { min-height: 1.4em; margin: 12px 0; padding: 10px; border-radius: 6px; text-align: center; }
+    #status[data-kind="error"] { color: #842029; background: #f8d7da; }
+    #status[data-kind="success"] { color: #0f5132; background: #d1e7dd; }
+    #loading { text-align: center; padding: 32px; color: #666; }
+    .muted { color: #777; font-size: .88rem; }
+    .hidden { display: none !important; }
+    @media (max-width: 768px) {
+      body { padding: 12px; }
+      h1 { font-size: 1.3rem; }
+      .form-card { padding: 14px 16px; }
+      .form-row { flex-direction: column; gap: 0; }
+      .form-field, .form-field--small { min-width: 100%; max-width: none; }
+      input, select, textarea { font-size: 1rem; }
+      .actions { flex-direction: column; }
+      .actions .btn { width: 100%; }
+    }
+  </style>
+</head>
+<body>
+  <main class="page">
+    <h1>Formulario de matrícula</h1>
+    <p class="muted">Complete los datos del estudiante, sus apoderados y los antecedentes requeridos para la matrícula.</p>
+    <div id="loading">Cargando datos...</div>
+    <div id="status" role="status" aria-live="polite"></div>
+
+    <form id="matricula-form" class="hidden">
+      <section class="form-card" aria-label="Selección de matrícula">
+        <div class="form-row">
+          <div class="form-field">
+            <label for="id-organizacion">Organización</label>
+            <input id="id-organizacion" required>
+          </div>
+          <div class="form-field">
+            <label for="select-matricula">Matrícula existente (opcional)</label>
+            <select id="select-matricula">
+              <option value="">Crear nueva matrícula</option>
+            </select>
+          </div>
+        </div>
+        <button type="button" class="btn" id="load-matricula">Cargar matrícula seleccionada</button>
+      </section>
+
+      <section>
+        <div class="section-header"><span class="section-icon">👥</span><h2>Personas</h2></div>
+        <p class="muted">Agregue o seleccione las personas relacionadas con esta matrícula y marque los roles que correspondan.</p>
+        <div id="personas-list"></div>
+        <button type="button" class="btn" id="add-persona">+ Agregar persona</button>
+      </section>
+
+      <section>
+        <div class="section-header"><span class="section-icon">🎓</span><h2>Datos de matrícula</h2></div>
+        <div class="form-card">
+          <div class="form-row">
+            <div class="form-field form-field--small"><label for="anio-escolar">Año escolar</label><input id="anio-escolar" type="number" min="2000" max="2100" required></div>
+            <div class="form-field"><label for="curso">Curso</label><input id="curso"></div>
+            <div class="form-field form-field--small"><label for="edad">Edad al 31 de marzo</label><input id="edad" type="number" min="0"></div>
+            <div class="form-field"><label for="colegio-procedencia">Colegio de procedencia</label><input id="colegio-procedencia"></div>
+          </div>
+          <div class="form-field"><label for="diagnostico">Diagnóstico relevante</label><textarea id="diagnostico"></textarea></div>
+          <h3>Personas con quien vive</h3>
+          <div id="convivientes-list"></div>
+          <button type="button" class="btn add-repeat" data-list="convivientes-list">+ Agregar persona</button>
+          <h3 style="margin-top:20px">Contactos de emergencia</h3>
+          <div id="contactos-list"></div>
+          <button type="button" class="btn add-repeat" data-list="contactos-list">+ Agregar contacto</button>
+        </div>
+        <div class="form-card">
+          <h3>Contrato y declaraciones</h3>
+          <div class="form-row" style="margin-top:14px">
+            <div class="form-field"><label for="contrato-firma">Fecha de firma del contrato</label><input id="contrato-firma" type="date"></div>
+            <div class="form-field"><label for="contrato-inicio">Inicio de vigencia</label><input id="contrato-inicio" type="date"></div>
+            <div class="form-field"><label for="contrato-termino">Término de vigencia</label><input id="contrato-termino" type="date"></div>
+          </div>
+          <div class="check-grid" id="declaraciones">
+            <label class="check-label"><input type="checkbox" data-field="acepta_reglamentos">Acepta reglamentos</label>
+            <label class="check-label"><input type="checkbox" data-field="autoriza_uso_datos_personales">Autoriza uso de datos personales</label>
+            <label class="check-label"><input type="checkbox" data-field="autoriza_mandato_cobranza">Autoriza mandato de cobranza</label>
+            <label class="check-label"><input type="checkbox" data-field="presenta_resolucion_juzgado_familia">Presenta resolución de juzgado de familia</label>
+            <label class="check-label"><input type="checkbox" data-field="autoriza_uso_ficha_en_emergencia">Autoriza uso de ficha en emergencia</label>
+            <label class="check-label"><input type="checkbox" data-field="certifica_aptitud_educacion_fisica">Certifica aptitud para educación física</label>
+            <label class="check-label"><input type="checkbox" data-field="autoriza_actividades_deportivas">Autoriza actividades deportivas</label>
+          </div>
+          <h3 style="margin-top:20px">Comprobante de matrícula</h3>
+          <div class="form-row" style="margin-top:12px">
+            <div class="form-field"><label for="comprobante-fecha">Fecha de entrega</label><input id="comprobante-fecha" type="date"></div>
+            <div class="form-field"><label for="comprobante-folio">Folio</label><input id="comprobante-folio"></div>
+          </div>
+        </div>
+      </section>
+
+      <section>
+        <div class="section-header"><span class="section-icon">🩺</span><h2>Ficha de salud</h2></div>
+        <div class="form-card">
+          <div class="check-grid">
+            <label class="check-label"><input type="checkbox" data-health="procesos_inflamatorios_o_infecciones">Procesos inflamatorios o infecciones</label>
+            <label class="check-label"><input type="checkbox" data-health="alergias.presenta">Presenta alergias</label>
+            <label class="check-label"><input type="checkbox" data-health="disminucion_agudeza_visual">Disminución de agudeza visual</label>
+            <label class="check-label"><input type="checkbox" data-health="hipoacusia">Hipoacusia</label>
+            <label class="check-label"><input type="checkbox" data-health="convulsiones">Convulsiones</label>
+            <label class="check-label"><input type="checkbox" data-health="dificultades_osteo_articulares.presenta">Dificultades osteo-articulares</label>
+            <label class="check-label"><input type="checkbox" data-health="dificultades_neuromusculares.presenta">Dificultades neuromusculares</label>
+            <label class="check-label"><input type="checkbox" data-health="diabetes">Diabetes</label>
+            <label class="check-label"><input type="checkbox" data-health="cardiopatias">Cardiopatías</label>
+            <label class="check-label"><input type="checkbox" data-health="asma">Asma</label>
+            <label class="check-label"><input type="checkbox" data-health="fracturas_recientes">Fracturas recientes</label>
+            <label class="check-label"><input type="checkbox" data-health="esguinces_o_luxaciones_recientes">Esguinces o luxaciones recientes</label>
+          </div>
+          <div class="form-row" style="margin-top:14px">
+            <div class="form-field"><label for="alergia-detalle">Detalle de alergias</label><input id="alergia-detalle"></div>
+            <div class="form-field"><label for="alergia-manifestacion">Manifestación</label><input id="alergia-manifestacion"></div>
+            <div class="form-field"><label for="osteo-detalle">Detalle osteo-articular</label><input id="osteo-detalle"></div>
+            <div class="form-field"><label for="neuro-detalle">Detalle neuromuscular</label><input id="neuro-detalle"></div>
+          </div>
+          <div class="form-field"><label for="otras-enfermedades">Otras enfermedades</label><textarea id="otras-enfermedades"></textarea></div>
+          <div class="form-row">
+            <div class="form-field"><label for="otras-lesiones">Otras lesiones recientes</label><input id="otras-lesiones"></div>
+            <div class="form-field"><label for="intervenciones">Intervenciones quirúrgicas</label><input id="intervenciones"></div>
+            <div class="form-field"><label for="otra-situacion">Otra situación médica</label><input id="otra-situacion"></div>
+          </div>
+          <div class="form-row">
+            <div class="form-field"><label for="cobertura-salud">Cobertura de salud</label>
+              <select id="cobertura-salud"><option value="">Seleccione</option><option>Fonasa</option><option>Isapre</option></select>
+            </div>
+            <div class="form-field"><label for="centro-convenio">Centro de convenio</label><input id="centro-convenio"></div>
+            <div class="form-field"><label for="centro-traslado">Centro de traslado de emergencia</label><input id="centro-traslado"></div>
+          </div>
+          <div class="check-grid">
+            <label class="check-label"><input id="seguro-privado" type="checkbox">Cuenta con seguro de salud privado</label>
+            <label class="check-label"><input id="declaracion-veracidad" type="checkbox">Declara veracidad de la información</label>
+            <label class="check-label"><input id="autoriza-emergencia" type="checkbox">Autoriza uso de ficha en emergencia</label>
+            <label class="check-label"><input id="salud-aptitud" type="checkbox">Certifica aptitud para educación física</label>
+            <label class="check-label"><input id="salud-deportes" type="checkbox">Autoriza actividades deportivas</label>
+          </div>
+          <div class="form-row" style="margin-top:14px">
+            <div class="form-field"><label for="rut-firmante">RUT del firmante</label><input id="rut-firmante"></div>
+            <div class="form-field"><label for="fecha-firma-salud">Fecha de firma</label><input id="fecha-firma-salud" type="date"></div>
+          </div>
+        </div>
+      </section>
+
+      <section>
+        <div class="section-header"><span class="section-icon">🧾</span><h2>Comprobante de cheques</h2></div>
+        <div class="form-card">
+          <div class="form-row">
+            <div class="form-field"><label for="banco">Banco</label><input id="banco"></div>
+            <div class="form-field"><label for="cuenta-corriente">Cuenta corriente</label><input id="cuenta-corriente"></div>
+            <div class="form-field"><label for="titular">Nombre del titular</label><input id="titular"></div>
+          </div>
+          <div class="form-row">
+            <div class="form-field"><label for="rut-titular">RUT del titular</label><input id="rut-titular"></div>
+            <div class="form-field"><label for="telefono-titular">Teléfono del titular</label><input id="telefono-titular" type="tel"></div>
+            <div class="form-field"><label for="email-titular">Correo del titular</label><input id="email-titular" type="email"></div>
+            <div class="form-field"><label for="fecha-firma-cheques">Fecha de firma</label><input id="fecha-firma-cheques" type="date"></div>
+          </div>
+          <h3>Cheques</h3>
+          <div id="cheques-list"></div>
+          <button type="button" class="btn add-repeat" data-list="cheques-list">+ Agregar cheque</button>
+          <div class="form-row" style="margin-top:14px">
+            <div class="form-field form-field--small"><label for="total-cheques">Total de cheques</label><input id="total-cheques" type="number" min="0"></div>
+            <div class="form-field"><label for="monto-total">Monto total</label><input id="monto-total" type="number" min="0"></div>
+          </div>
+        </div>
+      </section>
+
+      <div class="actions">
+        <button type="submit" class="btn btn-primary" id="save-button" disabled>Guardar datos</button>
+        <button type="button" class="btn" id="reset-button">Limpiar para nueva matrícula</button>
+      </div>
+    </form>
+  </main>
+
+  <template id="persona-template">
+    <fieldset class="person-card">
+      <div class="card-heading"><h3>Persona</h3><button type="button" class="btn btn-danger remove-card">Eliminar</button></div>
+      <div class="form-row">
+        <div class="form-field"><label>Persona existente (opcional)</label><select class="existing-person"><option value="">Crear persona nueva</option></select></div>
+        <div class="form-field"><label>Nombre completo</label><input data-person="nombre_completo" required></div>
+        <div class="form-field"><label>Tipo de persona</label><select data-person="tipo_persona" required><option value="estudiante">Estudiante</option><option value="apoderado">Apoderado</option><option value="familiar">Familiar</option></select></div>
+        <div class="form-field"><label>RUT</label><input data-person="rut"></div>
+      </div>
+      <div class="form-row">
+        <div class="form-field"><label>Correo</label><input data-person="email" type="email"></div>
+        <div class="form-field"><label>Fecha de nacimiento</label><input data-person="fecha_nacimiento" type="date"></div>
+        <div class="form-field"><label>Teléfono</label><input data-person="telefono" type="tel"></div>
+        <div class="form-field"><label>Profesión o actividad</label><input data-person="profesion_actividad"></div>
+      </div>
+      <div class="form-row">
+        <div class="form-field"><label>Lugar de trabajo</label><input data-person="lugar_trabajo"></div>
+        <div class="form-field"><label>Teléfono del trabajo</label><input data-person="telefono_trabajo" type="tel"></div>
+        <div class="form-field"><label>Calle</label><input data-person="domicilio.calle"></div>
+        <div class="form-field"><label>Número</label><input data-person="domicilio.numero"></div>
+        <div class="form-field"><label>Casa</label><input data-person="domicilio.casa"></div>
+        <div class="form-field"><label>Departamento</label><input data-person="domicilio.departamento"></div>
+        <div class="form-field"><label>Comuna</label><input data-person="domicilio.comuna"></div>
+      </div>
+      <div class="role-grid">
+        <label class="check-label"><input type="checkbox" data-role="estudiante">Estudiante</label>
+        <label class="check-label"><input type="checkbox" data-role="responsable">Responsable legal</label>
+        <label class="check-label"><input type="checkbox" data-role="segundo_progenitor">Segundo progenitor</label>
+        <label class="check-label"><input type="checkbox" data-role="apoderado_suplente">Apoderado suplente</label>
+        <label class="check-label"><input type="checkbox" data-role="comprobante_apoderado">Apoderado del comprobante de matrícula</label>
+        <label class="check-label"><input type="checkbox" data-role="salud_firmante">Firmante de ficha de salud</label>
+        <label class="check-label"><input type="checkbox" data-role="cheque_firmante">Firmante de comprobante de cheques</label>
+      </div>
+      <div class="form-field">
+        <label>Relaciones de esta persona</label>
+        <div class="relations-list"></div>
+        <button type="button" class="btn add-relation">+ Agregar relación</button>
+      </div>
+    </fieldset>
+  </template>
+  <template id="relation-template">
+    <div class="repeat-card relation-row">
+      <div class="form-row">
+        <div class="form-field"><label>Nombre completo</label><input data-relation="nombre_completo"></div>
+        <div class="form-field"><label>Tipo de relación</label>
+          <select data-relation="tipo_relacion"><option value="padre">Padre</option><option value="madre">Madre</option><option value="familiar">Familiar</option><option value="apoderado">Apoderado</option><option value="hijo">Hijo/a</option></select>
+        </div>
+        <div class="form-field"><label class="check-label"><input type="checkbox" data-relation="es_apoderado">Es apoderado</label></div>
+        <div class="form-field"><button type="button" class="btn btn-danger remove-card">Eliminar</button></div>
+      </div>
+    </div>
+  </template>
+  <template id="conviviente-template">
+    <div class="repeat-card">
+      <div class="form-row">
+        <div class="form-field"><label>Persona vinculada</label><select class="person-reference"><option value="">Sin vínculo a persona</option></select></div>
+        <div class="form-field"><label>Nombre completo</label><input data-conviviente="nombre_completo"></div>
+        <div class="form-field"><label>Tipo de relación</label><input data-conviviente="tipo_relacion"></div>
+        <div class="form-field"><button type="button" class="btn btn-danger remove-card">Eliminar</button></div>
+      </div>
+    </div>
+  </template>
+  <template id="contacto-template">
+    <div class="repeat-card">
+      <div class="form-row">
+        <div class="form-field form-field--small"><label>Prioridad</label><select data-contacto="prioridad"><option>1</option><option>2</option><option>3</option><option>4</option></select></div>
+        <div class="form-field"><label>Persona vinculada</label><select class="person-reference"><option value="">Sin vínculo a persona</option></select></div>
+        <div class="form-field"><label>Nombre completo</label><input data-contacto="nombre_completo"></div>
+        <div class="form-field"><label>Relación</label><input data-contacto="relacion"></div>
+      </div>
+      <div class="form-row">
+        <div class="form-field"><label>Teléfono</label><input data-contacto="telefono" type="tel"></div>
+        <div class="form-field"><label>Celular</label><input data-contacto="celular" type="tel"></div>
+        <div class="form-field"><button type="button" class="btn btn-danger remove-card">Eliminar</button></div>
+      </div>
+    </div>
+  </template>
+  <template id="cheque-template">
+    <div class="repeat-card">
+      <div class="form-row">
+        <div class="form-field"><label>Mes</label><input data-cheque="mes"></div>
+        <div class="form-field"><label>Monto</label><input data-cheque="monto" type="number" min="0"></div>
+        <div class="form-field"><label>Fecha</label><input data-cheque="fecha" type="date"></div>
+        <div class="form-field"><label>Número de cheque</label><input data-cheque="numero_cheque"></div>
+        <div class="form-field"><label>Observaciones</label><input data-cheque="observaciones"></div>
+        <div class="form-field"><button type="button" class="btn btn-danger remove-card">Eliminar</button></div>
+      </div>
+    </div>
+  </template>
+
+  <script>
+    const params = new URLSearchParams(window.location.search);
+    const organizationInput = document.getElementById('id-organizacion');
+    organizationInput.value = params.get('id_organizacion') || 'cpa_patrona';
+    organizationInput.readOnly = true;
+
+    let apiKey = '';
+    let personas = [];
+    let matriculas = [];
+    let matriculaActual = null;
+    let fichaSaludActual = null;
+    let comprobanteActual = null;
+    let personCardSequence = 0;
+    let changeRevision = 0;
+    let draftTimer = null;
+    let draftWriteQueue = Promise.resolve();
+    let restoringDraft = false;
+
+    const $ = (selector, root = document) => root.querySelector(selector);
+    const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
+    const value = (selector) => $(selector).value.trim();
+    const optionalValue = (selector) => value(selector) || null;
+    const dateValue = (selector) => value(selector) || null;
+
+    function showStatus(message, kind = '') {
+      const status = $('#status');
+      status.textContent = message;
+      status.dataset.kind = kind;
+    }
+
+    async function request(url, options = {}) {
+      const response = await fetch(url, {
+        ...options,
+        headers: {
+          ...(options.body ? { 'Content-Type': 'application/json' } : {}),
+          ...(apiKey ? { 'x-api-key': apiKey } : {}),
+          ...options.headers,
+        },
+      });
+      const body = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        throw new Error(body.details || body.error || body.message || `Error HTTP ${response.status}`);
+      }
+      return body;
+    }
+
+    function apiPath(path) {
+      const separator = path.includes('?') ? '&' : '?';
+      return `${path}${separator}id_organizacion=${encodeURIComponent(organizationInput.value.trim())}`;
+    }
+
+    function send(method, url, data) {
+      return request(url, { method, body: JSON.stringify(data) });
+    }
+
+    function setInput(selector, inputValue) {
+      const element = $(selector);
+      if (element) element.value = inputValue == null ? '' : inputValue;
+    }
+
+    function setDate(selector, inputValue) {
+      setInput(selector, inputValue ? String(inputValue).slice(0, 10) : '');
+    }
+
+    function draftUrl() {
+      return `/api/matricula/borrador?id_organizacion=${encodeURIComponent(organizationInput.value.trim())}`;
+    }
+
+    function serializeReference(select) {
+      if (!select?.value) return null;
+      if (select.value.startsWith('card:')) {
+        const key = select.value.slice('card:'.length);
+        const index = $$('.person-card').findIndex((card) => card.dataset.key === key);
+        return index < 0 ? null : { personIndex: index };
+      }
+      return { id: select.value };
+    }
+
+    function serializeRepeatList(listId, prefix) {
+      return $$('.repeat-card', $(`#${listId}`)).map((row) => ({
+        values: Object.fromEntries($$(`[data-${prefix}]`, row).map((input) => [
+          input.dataset[prefix],
+          input.type === 'checkbox' ? input.checked : input.value,
+        ])),
+        reference: serializeReference(row.querySelector('.person-reference')),
+      }));
+    }
+
+    function serializeDraft() {
+      const personCards = $$('.person-card');
+      const staticFields = {};
+      $$('#matricula-form input[id], #matricula-form select[id], #matricula-form textarea[id]').forEach((input) => {
+        if (input.id === 'id-organizacion') return;
+        staticFields[input.id] = input.type === 'checkbox' ? input.checked : input.value;
+      });
+      return {
+        version: 1,
+        matricula_id: matriculaActual?._id || $('#select-matricula').value || null,
+        fields: staticFields,
+        personas: personCards.map((card) => ({
+          id: card.dataset.personId || null,
+          data: personData(card),
+          roles: $$('[data-role]:checked', card).map((checkbox) => checkbox.dataset.role),
+        })),
+        convivientes: serializeRepeatList('convivientes-list', 'conviviente'),
+        contactos: serializeRepeatList('contactos-list', 'contacto'),
+        cheques: serializeRepeatList('cheques-list', 'cheque'),
+      };
+    }
+
+    function persistDraft(snapshot) {
+      const save = () => send('PUT', '/api/matricula/borrador', {
+        id_organizacion: organizationInput.value.trim(),
+        borrador: snapshot,
+      });
+      draftWriteQueue = draftWriteQueue.catch(() => {}).then(save);
+      return draftWriteQueue;
+    }
+
+    async function saveDraftNow() {
+      clearTimeout(draftTimer);
+      const revision = changeRevision;
+      const snapshot = serializeDraft();
+      await persistDraft(snapshot);
+      return revision;
+    }
+
+    function scheduleDraftSave() {
+      if (restoringDraft) return;
+      changeRevision += 1;
+      $('#save-button').disabled = false;
+      showStatus('Hay cambios sin guardar.');
+      clearTimeout(draftTimer);
+      draftTimer = setTimeout(async () => {
+        try {
+          const savedRevision = await saveDraftNow();
+          if (savedRevision === changeRevision) {
+            showStatus('Borrador guardado. Presione “Guardar datos” para registrar la matrícula.', 'success');
+          }
+        } catch (error) {
+          console.error('[form_matricula] Error al guardar el borrador:', error);
+          showStatus(`No fue posible guardar el borrador: ${error.message}`, 'error');
+        }
+      }, 500);
+    }
+
+    function restoreReference(select, reference, cards) {
+      if (!select || !reference) return;
+      select.value = reference.personIndex !== undefined
+        ? `card:${cards[reference.personIndex]?.dataset.key || ''}`
+        : reference.id || '';
+    }
+
+    function restoreRepeatList(listId, prefix, items, cards) {
+      $(`#${listId}`).replaceChildren();
+      items.forEach((item) => {
+        const row = addRepeatRow(listId, item.values || {});
+        restoreReference(row.querySelector('.person-reference'), item.reference, cards);
+      });
+      if (!items.length) addRepeatRow(listId);
+    }
+
+    async function restoreDraft(draft) {
+      if (!draft || draft.version !== 1) return false;
+      restoringDraft = true;
+      try {
+        if (draft.matricula_id) {
+          $('#select-matricula').value = draft.matricula_id;
+          await loadMatricula(draft.matricula_id);
+        } else {
+          populateMatricula(null, null, null);
+        }
+        Object.entries(draft.fields || {}).forEach(([id, fieldValue]) => {
+          const input = document.getElementById(id);
+          if (!input || id === 'select-matricula') return;
+          if (input.type === 'checkbox') input.checked = Boolean(fieldValue);
+          else input.value = fieldValue == null ? '' : fieldValue;
+        });
+        $('#personas-list').replaceChildren();
+        const cards = (draft.personas || []).map((item) => {
+          const card = addPersonCard({ ...item.data, _id: item.id || undefined }, item.roles || []);
+          card.dataset.personId = item.id || '';
+          return card;
+        });
+        restoreRepeatList('convivientes-list', 'conviviente', draft.convivientes || [], cards);
+        restoreRepeatList('contactos-list', 'contacto', draft.contactos || [], cards);
+        restoreRepeatList('cheques-list', 'cheque', draft.cheques || [], cards);
+        updatePersonReferences();
+        (draft.convivientes || []).forEach((item, index) => {
+          restoreReference($$('.person-reference', $('#convivientes-list'))[index], item.reference, cards);
+        });
+        (draft.contactos || []).forEach((item, index) => {
+          restoreReference($$('.person-reference', $('#contactos-list'))[index], item.reference, cards);
+        });
+        $('#select-matricula').value = draft.matricula_id || '';
+      } finally {
+        restoringDraft = false;
+      }
+      return true;
+    }
+
+    function addRelation(container, relation = {}) {
+      const node = $('#relation-template').content.cloneNode(true);
+      const row = node.querySelector('.relation-row');
+      row.querySelector('[data-relation="nombre_completo"]').value = relation.nombre_completo || '';
+      row.querySelector('[data-relation="tipo_relacion"]').value = relation.tipo_relacion || 'familiar';
+      row.querySelector('[data-relation="es_apoderado"]').checked = Boolean(relation.es_apoderado);
+      row.querySelector('.remove-card').addEventListener('click', () => row.remove());
+      container.appendChild(node);
+    }
+
+    function addPersonCard(person = {}, roles = []) {
+      const fragment = $('#persona-template').content.cloneNode(true);
+      const card = fragment.querySelector('.person-card');
+      card.dataset.key = `persona-${personCardSequence++}`;
+      card.dataset.personId = person._id || '';
+      card.querySelector('[data-person="nombre_completo"]').value = person.nombre_completo || '';
+      const defaultType = roles.includes('estudiante') ? 'estudiante' : roles.includes('responsable') ? 'apoderado' : 'familiar';
+      card.querySelector('[data-person="tipo_persona"]').value = person.tipo_persona || defaultType;
+      card.querySelector('[data-person="rut"]').value = person.rut || '';
+      card.querySelector('[data-person="email"]').value = person.email || '';
+      card.querySelector('[data-person="fecha_nacimiento"]').value = person.fecha_nacimiento ? String(person.fecha_nacimiento).slice(0, 10) : '';
+      card.querySelector('[data-person="telefono"]').value = person.telefono || '';
+      card.querySelector('[data-person="profesion_actividad"]').value = person.profesion_actividad || '';
+      card.querySelector('[data-person="lugar_trabajo"]').value = person.lugar_trabajo || '';
+      card.querySelector('[data-person="telefono_trabajo"]').value = person.telefono_trabajo || '';
+      for (const field of ['calle', 'numero', 'casa', 'departamento', 'comuna']) {
+        card.querySelector(`[data-person="domicilio.${field}"]`).value = person.domicilio?.[field] || '';
+      }
+      for (const role of roles) {
+        const checkbox = card.querySelector(`[data-role="${role}"]`);
+        if (checkbox) checkbox.checked = true;
+      }
+      const existing = card.querySelector('.existing-person');
+      existing.dataset.selectedId = person._id || '';
+      existing.addEventListener('change', () => {
+        existing.dataset.selectedId = existing.value;
+        const selected = personas.find((item) => item._id === existing.value);
+        const currentRoles = $$('.person-card [data-role]:checked').filter((input) => input.closest('.person-card') === card).map((input) => input.dataset.role);
+        const currentRelations = collectRelations(card);
+        const nextPerson = selected || {};
+        card.dataset.personId = selected?._id || '';
+        for (const field of ['nombre_completo', 'tipo_persona', 'rut', 'email', 'fecha_nacimiento', 'telefono', 'profesion_actividad', 'lugar_trabajo', 'telefono_trabajo']) {
+          const input = card.querySelector(`[data-person="${field}"]`);
+          input.value = field === 'fecha_nacimiento' && nextPerson[field] ? String(nextPerson[field]).slice(0, 10) : (nextPerson[field] || '');
+        }
+        for (const field of ['calle', 'numero', 'casa', 'departamento', 'comuna']) {
+          card.querySelector(`[data-person="domicilio.${field}"]`).value = nextPerson.domicilio?.[field] || '';
+        }
+        const relations = card.querySelector('.relations-list');
+        relations.replaceChildren();
+        (selected?.relaciones || currentRelations).forEach((relation) => addRelation(relations, relation));
+        currentRoles.forEach((role) => { card.querySelector(`[data-role="${role}"]`).checked = true; });
+        updatePersonReferences();
+      });
+      card.querySelector('.add-relation').addEventListener('click', () => addRelation(card.querySelector('.relations-list')));
+      card.querySelector('.remove-card').addEventListener('click', () => {
+        card.remove();
+        updatePersonReferences();
+      });
+      card.querySelector('[data-person="nombre_completo"]').addEventListener('input', updatePersonReferences);
+      (person.relaciones || []).forEach((relation) => addRelation(card.querySelector('.relations-list'), relation));
+      $('#personas-list').appendChild(card);
+      updatePersonReferences();
+      return card;
+    }
+
+    function collectRelations(card) {
+      return $$('.relation-row', card).map((row) => ({
+        nombre_completo: row.querySelector('[data-relation="nombre_completo"]').value.trim(),
+        tipo_relacion: row.querySelector('[data-relation="tipo_relacion"]').value,
+        es_apoderado: row.querySelector('[data-relation="es_apoderado"]').checked,
+      })).filter((relation) => relation.nombre_completo);
+    }
+
+    function updatePersonReferences() {
+      $$('.existing-person').forEach((select) => {
+        const card = select.closest('.person-card');
+        const selectedId = select.value || select.dataset.selectedId || card.dataset.personId;
+        select.replaceChildren(new Option('Crear persona nueva', ''));
+        personas.forEach((person) => select.add(new Option(`${person.nombre_completo} (${person.tipo_persona})`, person._id)));
+        select.value = personas.some((person) => person._id === selectedId) ? selectedId : '';
+        select.dataset.selectedId = select.value;
+      });
+      $$('.person-reference').forEach((select) => {
+        const selected = select.value;
+        select.replaceChildren(new Option('Sin vínculo a persona', ''));
+        personas.forEach((person) => select.add(new Option(person.nombre_completo, person._id)));
+        $$('.person-card').forEach((card) => {
+          const name = card.querySelector('[data-person="nombre_completo"]').value.trim();
+          const id = card.dataset.personId;
+          if (!id || !personas.some((person) => person._id === id)) {
+            select.add(new Option(`${name || 'Persona nueva'} (en formulario)`, `card:${card.dataset.key}`));
+          }
+        });
+        select.value = selected;
+      });
+    }
+
+    function addRepeatRow(listId, data = {}) {
+      const templateId = {
+        'convivientes-list': 'conviviente-template',
+        'contactos-list': 'contacto-template',
+        'cheques-list': 'cheque-template',
+      }[listId];
+      const row = $(`#${templateId}`).content.cloneNode(true).firstElementChild;
+      const prefix = {
+        'convivientes-list': 'conviviente',
+        'contactos-list': 'contacto',
+        'cheques-list': 'cheque',
+      }[listId];
+      for (const input of $$(`[data-${prefix}]`, row)) {
+        const field = input.dataset[prefix];
+        if (input.type === 'date') input.value = data[field] ? String(data[field]).slice(0, 10) : '';
+        else input.value = data[field] == null ? '' : data[field];
+      }
+      if (prefix === 'contacto' && !data.prioridad) {
+        const count = $$('.repeat-card', $(`#${listId}`)).length;
+        row.querySelector('[data-contacto="prioridad"]').value = String(Math.min(count + 1, 4));
+      }
+      const reference = row.querySelector('.person-reference');
+      if (reference) {
+        reference.dataset.selectedId = data.persona_id || '';
+        reference.addEventListener('change', () => {
+          const person = personas.find((item) => item._id === reference.value);
+          const nameField = row.querySelector(`[data-${prefix}="nombre_completo"]`);
+          if (person && nameField) nameField.value = person.nombre_completo;
+        });
+      }
+      row.querySelector('.remove-card').addEventListener('click', () => row.remove());
+      $(`#${listId}`).appendChild(row);
+      updatePersonReferences();
+      if (reference) reference.value = data.persona_id || '';
+      return row;
+    }
+
+    function referencePerson(select, savedPeople) {
+      const selected = select.value;
+      if (!selected) return { id: null, name: null };
+      if (selected.startsWith('card:')) {
+        const key = selected.slice('card:'.length);
+        const card = $$('.person-card').find((item) => item.dataset.key === key);
+        const person = savedPeople.get(key);
+        return { id: person?._id || null, name: card?.querySelector('[data-person="nombre_completo"]').value.trim() || null };
+      }
+      const card = $$('.person-card').find((item) => item.dataset.personId === selected);
+      const person = card
+        ? savedPeople.get(card.dataset.key)
+        : personas.find((item) => item._id === selected);
+      return { id: person?._id || selected, name: person?.nombre_completo || null };
+    }
+
+    function collectList(listId, prefix, savedPeople) {
+      return $$('.repeat-card', $(`#${listId}`)).map((row) => {
+        const result = {};
+        $$(`[data-${prefix}]`, row).forEach((input) => {
+          const field = input.dataset[prefix];
+          result[field] = input.type === 'number' ? (input.value === '' ? null : Number(input.value)) :
+            input.type === 'date' ? (input.value || null) : (input.value.trim() || null);
+        });
+        const reference = row.querySelector('.person-reference');
+        if (reference?.value) {
+          const linked = referencePerson(reference, savedPeople);
+          result.persona_id = linked.id;
+          result.nombre_completo = linked.name || result.nombre_completo;
+        } else if (prefix === 'conviviente') {
+          result.persona_id = null;
+        }
+        return result;
+      }).filter((item) => prefix === 'cheque' ? Boolean(item.mes) : Boolean(item.nombre_completo));
+    }
+
+    function personData(card) {
+      const domicilio = {};
+      for (const field of ['calle', 'numero', 'casa', 'departamento', 'comuna']) {
+        domicilio[field] = card.querySelector(`[data-person="domicilio.${field}"]`).value.trim() || null;
+      }
+      return {
+        id_organizacion: organizationInput.value.trim(),
+        nombre_completo: card.querySelector('[data-person="nombre_completo"]').value.trim(),
+        tipo_persona: card.querySelector('[data-person="tipo_persona"]').value,
+        rut: card.querySelector('[data-person="rut"]').value.trim() || null,
+        email: card.querySelector('[data-person="email"]').value.trim() || null,
+        fecha_nacimiento: card.querySelector('[data-person="fecha_nacimiento"]').value || null,
+        telefono: card.querySelector('[data-person="telefono"]').value.trim() || null,
+        domicilio,
+        profesion_actividad: card.querySelector('[data-person="profesion_actividad"]').value.trim() || null,
+        lugar_trabajo: card.querySelector('[data-person="lugar_trabajo"]').value.trim() || null,
+        telefono_trabajo: card.querySelector('[data-person="telefono_trabajo"]').value.trim() || null,
+        relaciones: collectRelations(card),
+      };
+    }
+
+    function personIdForRole(role, savedPeople) {
+      const card = $$('.person-card').find((item) => item.querySelector(`[data-role="${role}"]`)?.checked);
+      return card ? savedPeople.get(card.dataset.key)?._id : null;
+    }
+
+    function healthData(savedPeople, matriculaId, studentId) {
+      const bool = (key) => $(`[data-health="${key}"]`).checked;
+      return {
+        id_organizacion: organizationInput.value.trim(),
+        id_matricula: matriculaId,
+        id_estudiante: studentId,
+        condiciones_medicas: {
+          procesos_inflamatorios_o_infecciones: bool('procesos_inflamatorios_o_infecciones'),
+          alergias: { presenta: bool('alergias.presenta'), detalle: optionalValue('#alergia-detalle'), manifestacion: optionalValue('#alergia-manifestacion') },
+          disminucion_agudeza_visual: bool('disminucion_agudeza_visual'),
+          hipoacusia: bool('hipoacusia'),
+          convulsiones: bool('convulsiones'),
+          dificultades_osteo_articulares: { presenta: bool('dificultades_osteo_articulares.presenta'), detalle: optionalValue('#osteo-detalle') },
+          dificultades_neuromusculares: { presenta: bool('dificultades_neuromusculares.presenta'), detalle: optionalValue('#neuro-detalle') },
+          diabetes: bool('diabetes'),
+          cardiopatias: bool('cardiopatias'),
+          asma: bool('asma'),
+          otras_enfermedades: optionalValue('#otras-enfermedades'),
+          fracturas_recientes: bool('fracturas_recientes'),
+          esguinces_o_luxaciones_recientes: bool('esguinces_o_luxaciones_recientes'),
+          otras_lesiones_recientes: optionalValue('#otras-lesiones'),
+          intervenciones_quirurgicas: optionalValue('#intervenciones'),
+          otra_situacion_medica: optionalValue('#otra-situacion'),
+        },
+        seguro_salud_privado: $('#seguro-privado').checked,
+        centro_convenio: optionalValue('#centro-convenio'),
+        centro_traslado_emergencia: optionalValue('#centro-traslado'),
+        cobertura_salud: optionalValue('#cobertura-salud'),
+        rut_firmante: optionalValue('#rut-firmante'),
+        id_apoderado_firmante: personIdForRole('salud_firmante', savedPeople),
+        fecha_firma: dateValue('#fecha-firma-salud'),
+        declaracion_veracidad: $('#declaracion-veracidad').checked,
+        autoriza_uso_en_emergencia: $('#autoriza-emergencia').checked,
+        certifica_aptitud_educacion_fisica: $('#salud-aptitud').checked,
+        autoriza_actividades_deportivas: $('#salud-deportes').checked,
+      };
+    }
+
+    function checkboxValues(selector, data) {
+      $$(selector).forEach((checkbox) => {
+        checkbox.checked = Boolean(data?.[checkbox.dataset.field]);
+      });
+    }
+
+    function setHealthCheckboxes(conditions = {}) {
+      $$('[data-health]').forEach((checkbox) => {
+        const path = checkbox.dataset.health.split('.');
+        let current = conditions;
+        path.forEach((part) => { current = current?.[part]; });
+        checkbox.checked = Boolean(current);
+      });
+    }
+
+    function populateHealth(record = {}) {
+      const conditions = record.condiciones_medicas || {};
+      setHealthCheckboxes(conditions);
+      setInput('#alergia-detalle', conditions.alergias?.detalle);
+      setInput('#alergia-manifestacion', conditions.alergias?.manifestacion);
+      setInput('#osteo-detalle', conditions.dificultades_osteo_articulares?.detalle);
+      setInput('#neuro-detalle', conditions.dificultades_neuromusculares?.detalle);
+      setInput('#otras-enfermedades', conditions.otras_enfermedades);
+      setInput('#otras-lesiones', conditions.otras_lesiones_recientes);
+      setInput('#intervenciones', conditions.intervenciones_quirurgicas);
+      setInput('#otra-situacion', conditions.otra_situacion_medica);
+      setInput('#cobertura-salud', record.cobertura_salud);
+      setInput('#centro-convenio', record.centro_convenio);
+      setInput('#centro-traslado', record.centro_traslado_emergencia);
+      setInput('#rut-firmante', record.rut_firmante);
+      setDate('#fecha-firma-salud', record.fecha_firma);
+      $('#seguro-privado').checked = Boolean(record.seguro_salud_privado);
+      $('#declaracion-veracidad').checked = Boolean(record.declaracion_veracidad);
+      $('#autoriza-emergencia').checked = Boolean(record.autoriza_uso_en_emergencia);
+      $('#salud-aptitud').checked = Boolean(record.certifica_aptitud_educacion_fisica);
+      $('#salud-deportes').checked = Boolean(record.autoriza_actividades_deportivas);
+    }
+
+    function personRolesFor(matricula, ficha, comprobante) {
+      return [
+        ['estudiante', matricula?.id_estudiante],
+        ['responsable', matricula?.id_responsable_legal],
+        ['segundo_progenitor', matricula?.id_segundo_progenitor],
+        ['apoderado_suplente', matricula?.id_apoderado_suplente],
+        ['comprobante_apoderado', matricula?.comprobante_matricula?.id_apoderado],
+        ['salud_firmante', ficha?.id_apoderado_firmante],
+        ['cheque_firmante', comprobante?.id_persona_firmante],
+      ];
+    }
+
+    function populateMatricula(record, ficha, comprobante) {
+      matriculaActual = record || null;
+      fichaSaludActual = ficha || null;
+      comprobanteActual = comprobante || null;
+      $('#personas-list').replaceChildren();
+      $('#convivientes-list').replaceChildren();
+      $('#contactos-list').replaceChildren();
+      $('#cheques-list').replaceChildren();
+
+      setInput('#anio-escolar', record?.anio_escolar || new Date().getFullYear());
+      setInput('#curso', record?.curso);
+      setInput('#edad', record?.edad_al_31_03);
+      setInput('#colegio-procedencia', record?.colegio_procedencia);
+      setInput('#diagnostico', record?.diagnostico_relevante);
+      setDate('#contrato-firma', record?.contrato?.fecha_firma);
+      setDate('#contrato-inicio', record?.contrato?.fecha_inicio_vigencia);
+      setDate('#contrato-termino', record?.contrato?.fecha_termino_vigencia);
+      checkboxValues('#declaraciones input', record?.declaraciones || {});
+      setDate('#comprobante-fecha', record?.comprobante_matricula?.fecha_entrega);
+      setInput('#comprobante-folio', record?.comprobante_matricula?.folio);
+
+      const rolesById = new Map();
+      personRolesFor(record, ficha, comprobante).forEach(([role, personId]) => {
+        if (!personId) return;
+        const id = String(personId);
+        if (!rolesById.has(id)) rolesById.set(id, []);
+        rolesById.get(id).push(role);
+      });
+      const linkedIds = new Set(rolesById.keys());
+      (record?.personas_con_quien_vive || []).forEach((item) => { if (item.persona_id) linkedIds.add(String(item.persona_id)); });
+      (record?.contactos_emergencia || []).forEach((item) => { if (item.persona_id) linkedIds.add(String(item.persona_id)); });
+
+      linkedIds.forEach((id) => {
+        const person = personas.find((item) => String(item._id) === id);
+        if (person) addPersonCard(person, rolesById.get(id) || []);
+      });
+      if (!$$('.person-card [data-role="estudiante"]:checked').length) addPersonCard({}, ['estudiante']);
+      if (!record) addPersonCard({}, ['responsable']);
+
+      (record?.personas_con_quien_vive || []).forEach((item) => addRepeatRow('convivientes-list', item));
+      if (!record?.personas_con_quien_vive?.length) addRepeatRow('convivientes-list');
+      (record?.contactos_emergencia || []).forEach((item) => addRepeatRow('contactos-list', item));
+      if (!record?.contactos_emergencia?.length) addRepeatRow('contactos-list');
+      (comprobante?.cheques || []).forEach((item) => addRepeatRow('cheques-list', item));
+      if (!comprobante?.cheques?.length) addRepeatRow('cheques-list');
+
+      populateHealth(ficha || {});
+      setInput('#banco', comprobante?.banco);
+      setInput('#cuenta-corriente', comprobante?.cuenta_corriente);
+      setInput('#titular', comprobante?.nombre_titular_cuenta);
+      setInput('#rut-titular', comprobante?.rut_titular_cuenta);
+      setInput('#telefono-titular', comprobante?.telefono_titular_cuenta);
+      setInput('#email-titular', comprobante?.email_titular_cuenta);
+      setDate('#fecha-firma-cheques', comprobante?.fecha_firma);
+      setInput('#total-cheques', comprobante?.total_cheques);
+      setInput('#monto-total', comprobante?.monto_total);
+      $('#save-button').textContent = 'Guardar datos';
+      updatePersonReferences();
+    }
+
+    async function loadMatricula(id) {
+      if (!id) {
+        populateMatricula(null, null, null);
+        return;
+      }
+      showStatus('Cargando matrícula...');
+      const record = matriculas.find((item) => String(item._id) === String(id));
+      if (!record) throw new Error('No se encontró la matrícula seleccionada.');
+      const healthRecords = await request(apiPath(`/api/info_matricula/fichas_salud?id_matricula=${encodeURIComponent(id)}`));
+      const chequeRecords = await request(apiPath(`/api/info_matricula/comprobantes_cheques?anio_escolar=${encodeURIComponent(record.anio_escolar)}`));
+      const cheque = chequeRecords.find((item) => (item.id_matriculas || []).some((entry) => String(entry) === String(id)));
+      populateMatricula(record, healthRecords[0] || null, cheque || null);
+      showStatus('');
+    }
+
+    function populateMatriculaOptions() {
+      const select = $('#select-matricula');
+      select.replaceChildren(new Option('Crear nueva matrícula', ''));
+      matriculas.forEach((record) => {
+        const student = personas.find((person) => String(person._id) === String(record.id_estudiante));
+        select.add(new Option(`${student?.nombre_completo || 'Estudiante'} · ${record.anio_escolar} · ${record.curso || 'Sin curso'}`, record._id));
+      });
+      const requestedId = params.get('id_matricula');
+      if (requestedId) {
+        select.value = requestedId;
+        if (select.value) loadMatricula(requestedId).catch((error) => showStatus(error.message, 'error'));
+      }
+    }
+
+    async function saveForm(event) {
+      event.preventDefault();
+      clearTimeout(draftTimer);
+      const savingRevision = changeRevision;
+      showStatus('Guardando matrícula...');
+      $('#save-button').disabled = true;
+      try {
+        await saveDraftNow();
+        const cards = $$('.person-card');
+        const studentCards = cards.filter((card) => card.querySelector('[data-role="estudiante"]').checked);
+        if (studentCards.length !== 1) throw new Error('Seleccione exactamente una persona como estudiante.');
+        if (studentCards[0].querySelector('[data-person="tipo_persona"]').value !== 'estudiante') {
+          throw new Error('El tipo de persona del estudiante debe ser "Estudiante".');
+        }
+        for (const role of ['responsable', 'segundo_progenitor', 'apoderado_suplente', 'comprobante_apoderado', 'salud_firmante', 'cheque_firmante']) {
+          if (cards.filter((card) => card.querySelector(`[data-role="${role}"]`).checked).length > 1) {
+            throw new Error(`Seleccione solo una persona para el rol "${role.replaceAll('_', ' ')}".`);
+          }
+        }
+        for (const card of cards) {
+          if (!card.querySelector('[data-person="nombre_completo"]').value.trim()) throw new Error('Cada persona debe tener nombre completo.');
+        }
+
+        const savedPeople = new Map();
+        for (const card of cards) {
+          const data = personData(card);
+          const id = card.dataset.personId;
+          const saved = id
+            ? await send('PUT', `/api/personas/${encodeURIComponent(id)}`, data)
+            : await send('POST', '/api/personas', data);
+          savedPeople.set(card.dataset.key, saved);
+        }
+        const studentId = personIdForRole('estudiante', savedPeople);
+        if (!studentId) throw new Error('No fue posible guardar los datos del estudiante.');
+        const roles = Object.fromEntries(
+          ['responsable', 'segundo_progenitor', 'apoderado_suplente', 'comprobante_apoderado'].map((role) => [role, personIdForRole(role, savedPeople)])
+        );
+        const matriculaData = {
+          id_organizacion: organizationInput.value.trim(),
+          id_estudiante: studentId,
+          anio_escolar: Number(value('#anio-escolar')),
+          curso: optionalValue('#curso'),
+          edad_al_31_03: value('#edad') ? Number(value('#edad')) : null,
+          colegio_procedencia: optionalValue('#colegio-procedencia'),
+          diagnostico_relevante: optionalValue('#diagnostico'),
+          personas_con_quien_vive: collectList('convivientes-list', 'conviviente', savedPeople),
+          contactos_emergencia: collectList('contactos-list', 'contacto', savedPeople).map((item) => ({ ...item, persona_id: item.persona_id || null })),
+          id_responsable_legal: roles.responsable,
+          id_segundo_progenitor: roles.segundo_progenitor,
+          id_apoderado_suplente: roles.apoderado_suplente,
+          contrato: {
+            fecha_firma: dateValue('#contrato-firma'),
+            fecha_inicio_vigencia: dateValue('#contrato-inicio'),
+            fecha_termino_vigencia: dateValue('#contrato-termino'),
+          },
+          declaraciones: Object.fromEntries($$('#declaraciones [data-field]').map((checkbox) => [checkbox.dataset.field, checkbox.checked])),
+          comprobante_matricula: {
+            id_apoderado: roles.comprobante_apoderado,
+            fecha_entrega: dateValue('#comprobante-fecha'),
+            folio: optionalValue('#comprobante-folio'),
+          },
+        };
+        const matricula = matriculaActual
+          ? await send('PUT', `/api/info_matricula/matriculas/${encodeURIComponent(matriculaActual._id)}`, matriculaData)
+          : await send('POST', '/api/info_matricula/matriculas', matriculaData);
+
+        const fichaData = healthData(savedPeople, matricula._id, studentId);
+        const ficha = fichaSaludActual
+          ? await send('PUT', `/api/info_matricula/fichas_salud/${encodeURIComponent(fichaSaludActual._id)}`, fichaData)
+          : await send('POST', '/api/info_matricula/fichas_salud', fichaData);
+
+        const chequeRows = collectList('cheques-list', 'cheque', savedPeople);
+        const previousStudents = (comprobanteActual?.alumnos || []).filter((item) => String(item.id_estudiante) !== String(studentId));
+        const chequeData = {
+          id_organizacion: organizationInput.value.trim(),
+          anio_escolar: Number(value('#anio-escolar')),
+          id_matriculas: [...new Set([...(comprobanteActual?.id_matriculas || []).map(String).filter((id) => id !== String(matricula._id)), String(matricula._id)])],
+          alumnos: [...previousStudents, { id_estudiante: studentId, nombre_completo: studentCards[0].querySelector('[data-person="nombre_completo"]').value.trim(), curso: optionalValue('#curso') }],
+          total_cheques: value('#total-cheques') ? Number(value('#total-cheques')) : chequeRows.length,
+          monto_total: value('#monto-total') ? Number(value('#monto-total')) : chequeRows.reduce((total, item) => total + (Number(item.monto) || 0), 0),
+          banco: optionalValue('#banco'),
+          cuenta_corriente: optionalValue('#cuenta-corriente'),
+          nombre_titular_cuenta: optionalValue('#titular'),
+          rut_titular_cuenta: optionalValue('#rut-titular'),
+          telefono_titular_cuenta: optionalValue('#telefono-titular'),
+          email_titular_cuenta: optionalValue('#email-titular'),
+          cheques: chequeRows,
+          id_persona_firmante: personIdForRole('cheque_firmante', savedPeople),
+          fecha_firma: dateValue('#fecha-firma-cheques'),
+        };
+        const comprobante = comprobanteActual
+          ? await send('PUT', `/api/info_matricula/comprobantes_cheques/${encodeURIComponent(comprobanteActual._id)}`, chequeData)
+          : await send('POST', '/api/info_matricula/comprobantes_cheques', chequeData);
+
+        matriculaActual = matricula;
+        fichaSaludActual = ficha;
+        comprobanteActual = comprobante;
+        cards.forEach((card) => {
+          const saved = savedPeople.get(card.dataset.key);
+          if (saved) {
+            card.dataset.personId = saved._id;
+            const existing = card.querySelector('.existing-person');
+            existing.dataset.selectedId = saved._id;
+          }
+        });
+        personas = await request(apiPath('/api/personas'));
+        matriculas = await request(apiPath('/api/info_matricula/matriculas'));
+        populateMatriculaOptions();
+        $('#select-matricula').value = matricula._id;
+        if (changeRevision === savingRevision) {
+          await saveDraftNow();
+          $('#save-button').disabled = true;
+          showStatus('Matrícula guardada correctamente.', 'success');
+        } else {
+          await saveDraftNow();
+          showStatus('Matrícula guardada. También hay cambios nuevos en el borrador.', 'success');
+        }
+      } catch (error) {
+        console.error('[form_matricula] Error al guardar:', error);
+        showStatus(`No fue posible guardar los datos: ${error.message}`, 'error');
+        $('#save-button').disabled = false;
+      }
+    }
+
+    async function initialize() {
+      try {
+        const config = await request('/api/config');
+        apiKey = config.apiKey || '';
+        if (!apiKey) throw new Error('No fue posible obtener la clave de acceso a la API.');
+        if (!organizationInput.value.trim()) throw new Error('Debe indicar la organización.');
+        const organization = encodeURIComponent(organizationInput.value.trim());
+        [personas, matriculas] = await Promise.all([
+          request(`/api/personas?id_organizacion=${organization}`),
+          request(`/api/info_matricula/matriculas?id_organizacion=${organization}`),
+        ]);
+        populateMatriculaOptions();
+        if (params.get('id_matricula')) {
+          await loadMatricula(params.get('id_matricula'));
+        } else {
+          const draftResponse = await request(draftUrl());
+          if (!await restoreDraft(draftResponse.borrador)) populateMatricula(null, null, null);
+        }
+        $('#loading').classList.add('hidden');
+        $('#matricula-form').classList.remove('hidden');
+      } catch (error) {
+        console.error('[form_matricula] Error de inicialización:', error);
+        $('#loading').textContent = `No fue posible cargar el formulario: ${error.message}`;
+        showStatus(error.message, 'error');
+      }
+    }
+
+    $('#add-persona').addEventListener('click', () => addPersonCard());
+    $$('.add-repeat').forEach((button) => button.addEventListener('click', () => addRepeatRow(button.dataset.list)));
+    $('#load-matricula').addEventListener('click', () => {
+      loadMatricula($('#select-matricula').value).catch((error) => showStatus(error.message, 'error'));
+    });
+    $('#reset-button').addEventListener('click', () => {
+      $('#select-matricula').value = '';
+      populateMatricula(null, null, null);
+      scheduleDraftSave();
+    });
+    $('#matricula-form').addEventListener('input', scheduleDraftSave);
+    $('#matricula-form').addEventListener('change', scheduleDraftSave);
+    $('#matricula-form').addEventListener('click', (event) => {
+      if (event.target.closest('#add-persona, .add-repeat, .add-relation, .remove-card')) {
+        scheduleDraftSave();
+      }
+    });
+    $('#matricula-form').addEventListener('submit', saveForm);
+    window.addEventListener('pagehide', () => {
+      if (!changeRevision) return;
+      clearTimeout(draftTimer);
+      fetch('/api/matricula/borrador', {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(apiKey ? { 'x-api-key': apiKey } : {}),
+        },
+        body: JSON.stringify({
+          id_organizacion: organizationInput.value.trim(),
+          borrador: serializeDraft(),
+        }),
+        keepalive: true,
+      }).catch((error) => console.error('[form_matricula] Error al guardar el borrador al salir:', error));
+    });
+    initialize();
+  </script>
+</body>
+</html>

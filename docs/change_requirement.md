@@ -91,3 +91,10 @@ form_matricula.html?id_organizacion=cpa_patrona&user_email=l.herreramena%40gmail
 initialize @ form_matricula.html?id_organizacion=cpa_patrona&user_email=l.herreramena%40gmail.com:1394
 
 Buscar solucion al problema. Agregar mensajes de logs a console.
+
+## Solución
+Las listas de convivientes y contactos reciben IDs únicos al inicializar cada estudiante. `addRepeatRow` ahora resuelve el ID base de la lista para seleccionar la plantilla correcta y registra detalles en consola para la lista y la plantilla usadas. También informa claramente si no encuentra la lista o su plantilla.
+
+## Checklist
+Implementation Status: Implemented (branch B003-error-form-matricula)
+Manual Test Status: Pending

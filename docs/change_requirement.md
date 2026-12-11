@@ -66,3 +66,28 @@ La seccion de cheques esta correcta.
 ## Checklist:
 Implementation Status: Implemented (branch f003-reestructuracion-formulario)
 Manual Test Status: Pending
+
+
+# B003: Error en Formulario matricula
+
+## Descripcion: 
+Al hacer click en la opcion Formulario de Matricula en el panel lateral izquierdo, aparece el siguiente mensaje: Formulario de matrícula
+Complete los datos del estudiante, sus apoderados y los antecedentes requeridos para la matrícula.
+
+No fue posible cargar el formulario: Cannot read properties of null (reading 'content')
+Cannot read properties of null (reading 'content')
+
+Los mensajes de log de consola del formulario:
+authenticated:295 cargarContenido: url= mis_datos.html?id_evento=fiesta_chilena_2026&id_organizacion=cpa_patrona emailUsuario= l.herreramena@gmail.com
+ Inicializando página mis_datos.html...
+ DOM fully loaded and parsed. Setting up form change detection.
+authenticated:295 cargarContenido: url= form_matricula.html?id_organizacion=cpa_patrona emailUsuario= l.herreramena@gmail.com
+form_matricula.html?id_organizacion=cpa_patrona&user_email=l.herreramena%40gmail.com:1394 [form_matricula] Error de inicialización: TypeError: Cannot read properties of null (reading 'content')
+    at addRepeatRow (form_matricula.html?id_organizacion=cpa_patrona&user_email=l.herreramena%40gmail.com:946:38)
+    at form_matricula.html?id_organizacion=cpa_patrona&user_email=l.herreramena%40gmail.com:443:11
+    at Array.forEach (<anonymous>)
+    at initializeStudentCard (form_matricula.html?id_organizacion=cpa_patrona&user_email=l.herreramena%40gmail.com:440:49)
+    at initialize (form_matricula.html?id_organizacion=cpa_patrona&user_email=l.herreramena%40gmail.com:1383:9)
+initialize @ form_matricula.html?id_organizacion=cpa_patrona&user_email=l.herreramena%40gmail.com:1394
+
+Buscar solucion al problema. Agregar mensajes de logs a console.

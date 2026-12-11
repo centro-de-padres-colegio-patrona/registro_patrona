@@ -422,13 +422,11 @@
 
     // Definición de menús por rol
     const query = '?id_evento=fiesta_chilena_2026&id_organizacion=cpa_patrona';
-    const queryMatricula = '?id_organizacion=cpa_patrona';
     const queryBingo = '?id_evento=bingo_familiar_2026&id_organizacion=cpa_patrona';
     const queryHuilen = '?id_evento=bloque_huilen_2026&id_organizacion=cpa_patrona';
     const menusPorRol = {
       administrador: [
         { label: '📋 Mis datos', url: 'mis_datos.html' + query },
-        { label: '📄 Documentos de Matrícula', url: 'form_matricula.html' + queryMatricula },
         { label: '💰 Mis Pagos al CGPA', url: 'pagos_cpa.html' + query },
         { label: '📊 Estado CGPA Curso', url: 'estado_cpa_curso.html' + query },
         //{ label: '📄 Mis Documentos de Matrícula', url: 'documentos_matricula.html' },
@@ -453,7 +451,6 @@
       ],
       apoderado: [
         { label: '📋 Mis datos', url: 'mis_datos.html' + query },
-        { label: '📄 Documentos de Matrícula', url: 'form_matricula.html' + queryMatricula },
         { label: '💰 Mis Pagos al CGPA', url: 'pagos_cpa.html' + query },
         //{ label: '📄 Mis Documentos de Matrícula', url: 'documentos_matricula.html' },
         { label: '🎉 Actividades y Eventos', url: 'entradas_eventos.html' + query },
@@ -465,7 +462,6 @@
       validador: [
         { label: '🔍 Validar QR', url: 'validar_qr.html' },
         { label: '📋 Mis datos', url: 'mis_datos.html' },
-        { label: '📄 Documentos de Matrícula', url: 'form_matricula.html' + queryMatricula },
         { label: '🎉 Actividades y Eventos', url: 'entradas_eventos.html' + query },
         { label: '💃🕺 Huilen', url: 'entradas_eventos.html' + queryHuilen },
         { label: '---', url: '' },
@@ -477,7 +473,6 @@
         { label: '🎫 Entradas Cortesía', url: 'entradas_cortesia.html' + query },
         { label: '🔍 Validar QR', url: 'validar_qr.html' },
         { label: '📋 Mis datos', url: 'mis_datos.html' },
-        { label: '📄 Documentos de Matrícula', url: 'form_matricula.html' + queryMatricula },
         { label: '💰 Mis Pagos al CGPA', url: 'pagos_cpa.html' + query },
         { label: '📊 Estado CGPA Curso', url: 'estado_cpa_curso.html' + query },
         { label: '🎉 Actividades y Eventos', url: 'entradas_eventos.html' + query },
@@ -491,7 +486,6 @@
       ],
       presidente: [
         { label: '📋 Mis datos', url: 'mis_datos.html' + query },
-        { label: '📄 Documentos de Matrícula', url: 'form_matricula.html' + queryMatricula },
         { label: '💰 Mis Pagos al CGPA', url: 'pagos_cpa.html' + query },
         { label: '📊 Estado CGPA Curso', url: 'estado_cpa_curso.html' + query },
         { label: '🎉 Actividades y Eventos', url: 'entradas_eventos.html' + query },
@@ -502,7 +496,6 @@
       ],
       tester: [
         { label: '📋 Mis datos', url: 'mis_datos.html' + query },
-        { label: '📄 Documentos de Matrícula', url: 'form_matricula.html' + queryMatricula },
         { label: '💰 Mis Pagos al CGPA', url: 'pagos_cpa.html' + query },
         //{ label: '📄 Mis Documentos de Matrícula', url: 'documentos_matricula.html' },
         { label: '🎉 Actividades y Eventos', url: 'entradas_eventos.html' + query },

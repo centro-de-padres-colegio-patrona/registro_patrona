@@ -134,3 +134,12 @@ La prueba de regresión se ejecuta con `node --test tests/form_matricula.test.js
 ## Checklist
 Implementation Status: Implemented (branch B003-002-error-form-matricula)
 Manual Test Status: Pending
+
+
+# F004: Some improvements
+
+## Description: 
+En formulario form_matriculas.html, 
+- las fechas de firma de contrato corresponde al día de emisión de los formularios.
+- Se repiten preguntas similares respecto de actividades deportivas y educación física. Consolidar en una sola.
+- Rut del firmante corresponde al apoderado. Obtener el dato del apoderado

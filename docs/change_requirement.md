@@ -49,3 +49,16 @@ Implementation Status: Implemented (branch f002-formulario-matricula)
 Manual Test Status: Pending
 
 
+# F003: Reestructuracion del Formulario de Matricula
+
+Se debe reestructurar views/form_matricula.html.
+
+Primero se debe presentar la seccion de Estudiante, donde se presentan todos los casilleros de informacion del estudiante. Lo que corresponde a Datos de Matricula y Ficha de Salud, se debe mover a esta seccion, y al final un boton de agregar estudiante. Ademá, el año escolar corresponde es el proximo, es decir, 2027
+
+Segunda seccion: Madre, Padre o Tutor Legal. Ademas agregar un checkbox para definir el si es apoderado de o de los estudiantes
+
+La seccion de cheques esta correcta.
+
+## Checklist:
+Implementation Status: Pending
+Manual Test Status: Pending

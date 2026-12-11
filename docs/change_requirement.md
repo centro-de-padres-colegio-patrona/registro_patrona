@@ -51,6 +51,10 @@ Manual Test Status: Pending
 
 # F003: Reestructuracion del Formulario de Matricula
 
+Este requerimiento se implementa en el branch tenant, por lo tanto los cambios se agregan en un branch a partir de 'tenant' el pull request es hacia 'tenant'
+
+Una vez implementado, generar el pull request.
+
 Se debe reestructurar views/form_matricula.html.
 
 Primero se debe presentar la seccion de Estudiante, donde se presentan todos los casilleros de informacion del estudiante. Lo que corresponde a Datos de Matricula y Ficha de Salud, se debe mover a esta seccion, y al final un boton de agregar estudiante. Ademá, el año escolar corresponde es el proximo, es decir, 2027

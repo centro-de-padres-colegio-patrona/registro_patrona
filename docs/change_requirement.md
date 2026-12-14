@@ -156,3 +156,8 @@ Analizar documentos de matricula pdf:
             - Determinar los datos por llenar, 
             - crear una etiqueta para cada dato,
             - relacionar etiqueta con informacion en la base de datos
+
+## Checklist
+
+Implementation Status: Implemented (branch F004-some-improvements)
+Manual Test Status: Pending

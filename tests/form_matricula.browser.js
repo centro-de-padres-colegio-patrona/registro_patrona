@@ -8,6 +8,8 @@ const storedHealth = {
   _id: 'ficha-1',
   condiciones_medicas: { alergias: { presenta: true, detalle: 'Polen' } },
   seguro_salud_privado: true,
+  certifica_aptitud_educacion_fisica: true,
+  autoriza_actividades_deportivas: true,
 };
 const storedMatricula = { _id: 'matricula-1', id_estudiante: 'student-1', anio_escolar: 2027, curso: '1A' };
 
@@ -35,14 +37,29 @@ window.addEventListener('load', async () => {
     }
     assert(!document.querySelector('#matricula-form').classList.contains('hidden'), document.querySelector('#loading').textContent);
     const first = studentCards()[0];
+    const today = new Date();
+    const todayValue = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
     assert(first.contains(studentField(first, 'alergia-detalle')), 'La ficha de salud debe pertenecer al estudiante');
     assert(first.querySelector('[data-health="asma"]'), 'Faltan casillas de salud');
+    assert(studentField(first, 'contrato-firma').value === todayValue, 'La firma del contrato debe usar la fecha de emisión');
+    assert(studentField(first, 'fecha-firma-salud').value === todayValue, 'La firma de salud debe usar la fecha de emisión');
+    assert(document.querySelector('#fecha-firma-cheques').value === todayValue, 'La firma de cheques debe usar la fecha de emisión');
+    assert(studentField(first, 'contrato-firma').readOnly && studentField(first, 'fecha-firma-salud').readOnly, 'Las fechas de emisión no deben editarse manualmente');
+    assert(first.querySelectorAll('[data-student-field="consentimiento-educacion-fisica-deportes"]').length === 1, 'Debe existir una sola autorización combinada por estudiante');
     first.querySelector('[data-person="nombre_completo"]').value = 'Estudiante uno';
+    first.querySelector('[data-person="domicilio.calle"]').value = 'Calle del Estudiante';
     studentField(first, 'alergia-detalle').value = 'Polen';
     first.querySelector('[data-health="asma"]').checked = true;
+    studentField(first, 'consentimiento-educacion-fisica-deportes').checked = true;
     first.querySelector('[data-field="acepta_reglamentos"]').checked = true;
     studentField(first, 'seguro-privado').checked = true;
-    document.querySelector('.person-card [data-person="nombre_completo"]').value = 'Apoderado';
+    const signer = document.querySelector('.person-card');
+    signer.querySelector('[data-person="nombre_completo"]').value = 'Apoderado';
+    signer.querySelector('[data-person="rut"]').value = '12.345.678-5';
+    signer.querySelector('[data-person="rut"]').dispatchEvent(new Event('input', { bubbles: true }));
+    signer.querySelector('[data-role="salud_firmante"]').checked = true;
+    signer.querySelector('[data-role="salud_firmante"]').dispatchEvent(new Event('change', { bubbles: true }));
+    assert(first.querySelector('[data-health-signer-rut]').textContent === '12.345.678-5', 'El RUT debe provenir del apoderado firmante');
     const second = addStudentCard();
     second.querySelector('[data-person="nombre_completo"]').value = 'Estudiante dos';
     studentField(second, 'alergia-detalle').value = 'Leche';
@@ -68,28 +85,44 @@ window.addEventListener('load', async () => {
     await saveForm({ preventDefault() {} });
     const healthSaves = requests.filter((request) => request.path === '/api/info_matricula/fichas_salud' && request.method === 'POST');
     assert(healthSaves.length === 2, `Se esperaban dos fichas guardadas: ${document.querySelector('#status').textContent}`);
+    const studentSaves = requests.filter((request) => request.path === '/api/personas' && request.method === 'POST');
+    assert(studentSaves[0].body.domicilio.calle === 'Calle del Estudiante', 'La dirección del estudiante debe guardarse con sus datos personales');
     assert(healthSaves[0].body.condiciones_medicas.alergias.detalle === 'Polen', 'Ficha incorrecta del primer estudiante');
     assert(healthSaves[0].body.condiciones_medicas.asma && healthSaves[0].body.seguro_salud_privado, 'No se guardaron las casillas de salud');
+    assert(healthSaves[0].body.rut_firmante === '12.345.678-5', 'El RUT guardado debe provenir del apoderado');
+    assert(healthSaves[0].body.certifica_aptitud_educacion_fisica && healthSaves[0].body.autoriza_actividades_deportivas, 'La autorización combinada debe llenar ambos campos existentes');
     assert(healthSaves[1].body.condiciones_medicas.alergias.detalle === 'Leche', 'Ficha incorrecta del segundo estudiante');
     const matriculaSaves = requests.filter((request) => request.path === '/api/info_matricula/matriculas' && request.method === 'POST');
     assert(matriculaSaves[0].body.declaraciones.acepta_reglamentos, 'No se guardó la declaración');
+    assert(matriculaSaves[0].body.declaraciones.certifica_aptitud_educacion_fisica && matriculaSaves[0].body.declaraciones.autoriza_actividades_deportivas, 'La autorización combinada debe mantenerse compatible con los datos anteriores');
 
     await loadMatricula('matricula-1');
     const loaded = studentCards()[0];
     assert(studentField(loaded, 'alergia-detalle').value === 'Polen', 'No se cargó la ficha existente');
     assert(loaded.querySelector('[data-health="alergias.presenta"]').checked, 'No se cargó la alergia existente');
     assert(studentField(loaded, 'seguro-privado').checked, 'No se cargó el seguro existente');
+    assert(studentField(loaded, 'consentimiento-educacion-fisica-deportes').checked, 'No se combinaron las autorizaciones anteriores');
     resetStudents();
     assert(!studentField(studentCards()[0], 'alergia-detalle').value, 'No se limpió la ficha');
     assert(!studentField(studentCards()[0], 'seguro-privado').checked, 'No se limpió el seguro');
     assert(!studentCards()[0].querySelector('[data-field="acepta_reglamentos"]').checked, 'No se limpió la declaración');
     await restoreDraft({
       version: 1,
-      fields: { 'alergia-detalle': 'Legado', banco: 'Banco antiguo', 'campo-desconocido': 'ignorar' },
+      fields: {
+        'alergia-detalle': 'Legado',
+        banco: 'Banco antiguo',
+        'contrato-firma': '',
+        'fecha-firma-salud': '',
+        'fecha-firma-cheques': '',
+        'campo-desconocido': 'ignorar',
+      },
       personas: [], convivientes: [], contactos: [], cheques: [],
     });
     assert(studentField(studentCards()[0], 'alergia-detalle').value === 'Legado', 'No se restauró la ficha de un borrador anterior');
     assert(document.querySelector('#banco').value === 'Banco antiguo', 'No se restauró el campo compartido anterior');
+    assert(studentField(studentCards()[0], 'contrato-firma').value === todayValue, 'Los borradores antiguos deben completar la fecha del contrato');
+    assert(studentField(studentCards()[0], 'fecha-firma-salud').value === todayValue, 'Los borradores antiguos deben completar la fecha de salud');
+    assert(document.querySelector('#fecha-firma-cheques').value === todayValue, 'Los borradores antiguos deben completar la fecha de cheques');
     document.body.dataset.testResult = 'ok';
   } catch (error) {
     document.body.dataset.testResult = `ERROR: ${error.stack || error.message}`;

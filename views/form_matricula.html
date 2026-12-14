@@ -131,6 +131,13 @@
                 <div class="form-field"><label>Correo</label><input data-person="email" type="email"></div>
                 <div class="form-field"><label>Teléfono</label><input data-person="telefono" type="tel"></div>
               </div>
+              <div class="form-row">
+                <div class="form-field"><label>Calle</label><input data-person="domicilio.calle"></div>
+                <div class="form-field form-field--small"><label>Número</label><input data-person="domicilio.numero"></div>
+                <div class="form-field form-field--small"><label>Casa</label><input data-person="domicilio.casa"></div>
+                <div class="form-field"><label>Departamento</label><input data-person="domicilio.departamento"></div>
+                <div class="form-field"><label>Comuna</label><input data-person="domicilio.comuna"></div>
+              </div>
             </div>
         <div class="form-card">
           <div class="form-row">
@@ -150,7 +157,7 @@
         <div class="form-card">
           <h3>Contrato y declaraciones</h3>
           <div class="form-row" style="margin-top:14px">
-            <div class="form-field"><label for="contrato-firma">Fecha de firma del contrato</label><input id="contrato-firma" type="date"></div>
+            <div class="form-field"><label for="contrato-firma">Fecha de firma del contrato</label><input id="contrato-firma" type="date" readonly></div>
             <div class="form-field"><label for="contrato-inicio">Inicio de vigencia</label><input id="contrato-inicio" type="date"></div>
             <div class="form-field"><label for="contrato-termino">Término de vigencia</label><input id="contrato-termino" type="date"></div>
           </div>
@@ -160,8 +167,6 @@
             <label class="check-label"><input type="checkbox" data-field="autoriza_mandato_cobranza">Autoriza mandato de cobranza</label>
             <label class="check-label"><input type="checkbox" data-field="presenta_resolucion_juzgado_familia">Presenta resolución de juzgado de familia</label>
             <label class="check-label"><input type="checkbox" data-field="autoriza_uso_ficha_en_emergencia">Autoriza uso de ficha en emergencia</label>
-            <label class="check-label"><input type="checkbox" data-field="certifica_aptitud_educacion_fisica">Certifica aptitud para educación física</label>
-            <label class="check-label"><input type="checkbox" data-field="autoriza_actividades_deportivas">Autoriza actividades deportivas</label>
           </div>
           <h3 style="margin-top:20px">Comprobante de matrícula</h3>
           <div class="form-row" style="margin-top:12px">
@@ -208,12 +213,11 @@
             <label class="check-label"><input id="seguro-privado" type="checkbox">Cuenta con seguro de salud privado</label>
             <label class="check-label"><input id="declaracion-veracidad" type="checkbox">Declara veracidad de la información</label>
             <label class="check-label"><input id="autoriza-emergencia" type="checkbox">Autoriza uso de ficha en emergencia</label>
-            <label class="check-label"><input id="salud-aptitud" type="checkbox">Certifica aptitud para educación física</label>
-            <label class="check-label"><input id="salud-deportes" type="checkbox">Autoriza actividades deportivas</label>
+            <label class="check-label"><input id="consentimiento-educacion-fisica-deportes" type="checkbox">Certifica aptitud para educación física y autoriza actividades deportivas</label>
           </div>
           <div class="form-row" style="margin-top:14px">
-            <div class="form-field"><label for="rut-firmante">RUT del firmante</label><input id="rut-firmante"></div>
-            <div class="form-field"><label for="fecha-firma-salud">Fecha de firma</label><input id="fecha-firma-salud" type="date"></div>
+            <div class="form-field"><label>RUT del apoderado firmante</label><output data-health-signer-rut>No seleccionado</output></div>
+            <div class="form-field"><label for="fecha-firma-salud">Fecha de firma</label><input id="fecha-firma-salud" type="date" readonly></div>
           </div>
         </div>
           </div>
@@ -240,7 +244,7 @@
             <div class="form-field"><label for="rut-titular">RUT del titular</label><input id="rut-titular"></div>
             <div class="form-field"><label for="telefono-titular">Teléfono del titular</label><input id="telefono-titular" type="tel"></div>
             <div class="form-field"><label for="email-titular">Correo del titular</label><input id="email-titular" type="email"></div>
-            <div class="form-field"><label for="fecha-firma-cheques">Fecha de firma</label><input id="fecha-firma-cheques" type="date"></div>
+            <div class="form-field"><label for="fecha-firma-cheques">Fecha de firma</label><input id="fecha-firma-cheques" type="date" readonly></div>
           </div>
           <h3>Cheques</h3>
           <div id="cheques-list"></div>
@@ -373,6 +377,10 @@
     const value = (selector) => $(selector).value.trim();
     const optionalValue = (selector) => value(selector) || null;
     const dateValue = (selector) => value(selector) || null;
+    const todayLocalDate = () => {
+      const today = new Date();
+      return `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
+    };
     const studentCards = () => $$('.student-card', $('#students-list'));
     const studentField = (card, id) => {
       const field = card.querySelector(`[data-student-field="${id}"]`);
@@ -419,6 +427,7 @@
         if (list) button.dataset.list = list.id;
       });
       studentField(card, 'anio-escolar').value = '2027';
+      if (!record) studentField(card, 'contrato-firma').value = todayLocalDate();
       const removeButton = card.querySelector('.remove-student');
       if (removeButton) removeButton.addEventListener('click', () => {
         card.remove();
@@ -443,6 +452,9 @@
           if (input) input.value = field === 'fecha_nacimiento' && person?.[field]
             ? String(person[field]).slice(0, 10)
             : person?.[field] || '';
+        }
+        for (const field of ['calle', 'numero', 'casa', 'departamento', 'comuna']) {
+          card.querySelector(`[data-person="domicilio.${field}"]`).value = person?.domicilio?.[field] || '';
         }
         updatePersonReferences();
       });
@@ -689,12 +701,13 @@
       first.querySelector('[data-person="tipo_persona"]').value = 'estudiante';
       first.querySelectorAll('.repeat-card').forEach((row) => row.remove());
       ['convivientes-list', 'contactos-list'].forEach((id) => addRepeatRow(studentField(first, id).id));
+      studentField(first, 'contrato-firma').value = todayLocalDate();
       populateHealth(first, {});
       $('#personas-list').replaceChildren();
       $('#cheques-list').replaceChildren();
       addRepeatRow('cheques-list');
       ['banco', 'cuenta-corriente', 'titular', 'rut-titular', 'telefono-titular', 'email-titular', 'total-cheques', 'monto-total'].forEach((id) => setInput(`#${id}`, ''));
-      setInput('#fecha-firma-cheques', '');
+      setInput('#fecha-firma-cheques', todayLocalDate());
       comprobanteActual = null;
       updatePersonReferences();
       updateGuardianStudentLinks();
@@ -794,6 +807,11 @@
           }
         });
         restoreRepeatList('cheques-list', 'cheque', draft.cheques || [], cards);
+        studentCards().forEach((card) => {
+          if (!studentValue(card, 'contrato-firma')) studentField(card, 'contrato-firma').value = todayLocalDate();
+          if (!studentValue(card, 'fecha-firma-salud')) studentField(card, 'fecha-firma-salud').value = todayLocalDate();
+        });
+        if (!value('#fecha-firma-cheques')) setInput('#fecha-firma-cheques', todayLocalDate());
         updatePersonReferences();
         if (draft.version === 1) {
           let parentIndex = 0;
@@ -951,6 +969,16 @@
         });
         select.value = selected;
       });
+      updateHealthSignerRut();
+    }
+
+    function updateHealthSignerRut() {
+      const signer = $('.person-card [data-role="salud_firmante"]:checked')?.closest('.person-card');
+      const rut = signer?.querySelector('[data-person="rut"]')?.value.trim();
+      studentCards().forEach((card) => {
+        const output = card.querySelector('[data-health-signer-rut]');
+        if (output) output.textContent = signer ? (rut || 'RUT no registrado') : 'No seleccionado';
+      });
     }
 
     function addRepeatRow(listId, data = {}) {
@@ -1060,13 +1088,13 @@
         fecha_nacimiento: fieldValue('fecha_nacimiento'),
         telefono: fieldValue('telefono'),
       };
+      const domicilio = {};
+      for (const field of ['calle', 'numero', 'casa', 'departamento', 'comuna']) {
+        domicilio[field] = fieldValue(`domicilio.${field}`);
+      }
+      data.domicilio = domicilio;
       if (card.classList.contains('person-card')) {
-        const domicilio = {};
-        for (const field of ['calle', 'numero', 'casa', 'departamento', 'comuna']) {
-          domicilio[field] = fieldValue(`domicilio.${field}`);
-        }
         Object.assign(data, {
-          domicilio,
           profesion_actividad: fieldValue('profesion_actividad'),
           lugar_trabajo: fieldValue('lugar_trabajo'),
           telefono_trabajo: fieldValue('telefono_trabajo'),
@@ -1083,6 +1111,9 @@
 
     function healthData(card, savedPeople, matriculaId, studentId) {
       const bool = (key) => card.querySelector(`[data-health="${key}"]`).checked;
+      const signerId = personIdForRole('salud_firmante', savedPeople);
+      const signer = [...savedPeople.values()].find((person) => String(person._id) === String(signerId));
+      const educationSportsConsent = studentField(card, 'consentimiento-educacion-fisica-deportes').checked;
       return {
         id_organizacion: organizationInput.value.trim(),
         id_matricula: matriculaId,
@@ -1109,13 +1140,13 @@
         centro_convenio: studentOptionalValue(card, 'centro-convenio'),
         centro_traslado_emergencia: studentOptionalValue(card, 'centro-traslado'),
         cobertura_salud: studentOptionalValue(card, 'cobertura-salud'),
-        rut_firmante: studentOptionalValue(card, 'rut-firmante'),
-        id_apoderado_firmante: personIdForRole('salud_firmante', savedPeople),
+        rut_firmante: signer?.rut || null,
+        id_apoderado_firmante: signerId,
         fecha_firma: studentDateValue(card, 'fecha-firma-salud'),
         declaracion_veracidad: studentField(card, 'declaracion-veracidad').checked,
         autoriza_uso_en_emergencia: studentField(card, 'autoriza-emergencia').checked,
-        certifica_aptitud_educacion_fisica: studentField(card, 'salud-aptitud').checked,
-        autoriza_actividades_deportivas: studentField(card, 'salud-deportes').checked,
+        certifica_aptitud_educacion_fisica: educationSportsConsent,
+        autoriza_actividades_deportivas: educationSportsConsent,
       };
     }
 
@@ -1149,13 +1180,13 @@
       set('cobertura-salud', record.cobertura_salud);
       set('centro-convenio', record.centro_convenio);
       set('centro-traslado', record.centro_traslado_emergencia);
-      set('rut-firmante', record.rut_firmante);
-      set('fecha-firma-salud', record.fecha_firma ? String(record.fecha_firma).slice(0, 10) : '');
+      set('fecha-firma-salud', record.fecha_firma ? String(record.fecha_firma).slice(0, 10) : todayLocalDate());
       studentField(card, 'seguro-privado').checked = Boolean(record.seguro_salud_privado);
       studentField(card, 'declaracion-veracidad').checked = Boolean(record.declaracion_veracidad);
       studentField(card, 'autoriza-emergencia').checked = Boolean(record.autoriza_uso_en_emergencia);
-      studentField(card, 'salud-aptitud').checked = Boolean(record.certifica_aptitud_educacion_fisica);
-      studentField(card, 'salud-deportes').checked = Boolean(record.autoriza_actividades_deportivas);
+      studentField(card, 'consentimiento-educacion-fisica-deportes').checked = Boolean(
+        record.certifica_aptitud_educacion_fisica && record.autoriza_actividades_deportivas
+      );
     }
 
     function personRolesFor(matricula, ficha, comprobante) {
@@ -1179,6 +1210,10 @@
           ? String(student[field]).slice(0, 10)
           : student?.[field] || '';
       }
+      for (const field of ['calle', 'numero', 'casa', 'departamento', 'comuna']) {
+        const input = card.querySelector(`[data-person="domicilio.${field}"]`);
+        if (input) input.value = student?.domicilio?.[field] || '';
+      }
       card.querySelector('.existing-student').value = student?._id || '';
       const set = (id, value) => {
         const input = studentField(card, id);
@@ -1189,7 +1224,7 @@
       set('edad', record?.edad_al_31_03);
       set('colegio-procedencia', record?.colegio_procedencia);
       set('diagnostico', record?.diagnostico_relevante);
-      set('contrato-firma', record?.contrato?.fecha_firma);
+      set('contrato-firma', record?.contrato?.fecha_firma || todayLocalDate());
       set('contrato-inicio', record?.contrato?.fecha_inicio_vigencia);
       set('contrato-termino', record?.contrato?.fecha_termino_vigencia);
       checkboxValues(card, '[data-field]', record?.declaraciones || {});
@@ -1214,7 +1249,7 @@
         setInput('#rut-titular', comprobante.rut_titular_cuenta);
         setInput('#telefono-titular', comprobante.telefono_titular_cuenta);
         setInput('#email-titular', comprobante.email_titular_cuenta);
-        setDate('#fecha-firma-cheques', comprobante.fecha_firma);
+        setDate('#fecha-firma-cheques', comprobante.fecha_firma || todayLocalDate());
         setInput('#total-cheques', comprobante.total_cheques);
         setInput('#monto-total', comprobante.monto_total);
       }
@@ -1331,7 +1366,11 @@
               fecha_inicio_vigencia: studentDateValue(card, 'contrato-inicio'),
               fecha_termino_vigencia: studentDateValue(card, 'contrato-termino'),
             },
-            declaraciones: Object.fromEntries($$('[data-field]', studentField(card, 'declaraciones')).map((checkbox) => [checkbox.dataset.field, checkbox.checked])),
+            declaraciones: {
+              ...Object.fromEntries($$('[data-field]', studentField(card, 'declaraciones')).map((checkbox) => [checkbox.dataset.field, checkbox.checked])),
+              certifica_aptitud_educacion_fisica: studentField(card, 'consentimiento-educacion-fisica-deportes').checked,
+              autoriza_actividades_deportivas: studentField(card, 'consentimiento-educacion-fisica-deportes').checked,
+            },
             comprobante_matricula: {
               id_apoderado: roleId('comprobante_apoderado'),
               fecha_entrega: studentDateValue(card, 'comprobante-fecha'),
@@ -1455,9 +1494,13 @@
     });
     $('#matricula-form').addEventListener('input', (event) => {
       if (event.target.matches('.student-card [data-person="nombre_completo"]')) updateGuardianStudentLinks();
+      if (event.target.matches('.person-card [data-person="rut"]')) updateHealthSignerRut();
       scheduleDraftSave();
     });
-    $('#matricula-form').addEventListener('change', scheduleDraftSave);
+    $('#matricula-form').addEventListener('change', (event) => {
+      if (event.target.matches('.person-card [data-role="salud_firmante"]')) updateHealthSignerRut();
+      scheduleDraftSave();
+    });
     $('#matricula-form').addEventListener('click', (event) => {
       const addRepeat = event.target.closest('.add-repeat');
       if (addRepeat) addRepeatRow(addRepeat.dataset.list);

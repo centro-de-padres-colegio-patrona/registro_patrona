@@ -147,6 +147,12 @@ Analizar documentos de matricula pdf:
 - El objetivo es completar los documentos con la informacion 
 - analizar los documentos en pdf en assets/docs_matricula
     - hay 5 documentos:
-        - CONTRATO-MATRICULA-2027-La-Florida.pdf:
-            - Determinar los datos por llenar, crear una etiqueta 
-- determinar los campos que deben llenarse con la informacion de estudiante, 
+        - CONTRATO-MATRICULA-2027-La-Florida.pdf, COMPROBANTE-DE-MATRICULA-2027-La-Florida, COMPROBANTE-CHEQUES-2027-La-Florida:
+            - Determinar los datos por llenar, 
+            - crear una etiqueta para cada dato,
+            - relacionar etiqueta con informacion en la base de datos
+        - FICHA-DE-MATRICULA-2027-La-Florida, Ficha-de-Salud-2027-La-Florida
+            - Cada uno de estos documentos se llena con la informacion de un estudiante.
+            - Determinar los datos por llenar, 
+            - crear una etiqueta para cada dato,
+            - relacionar etiqueta con informacion en la base de datos

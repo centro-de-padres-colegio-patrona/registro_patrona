@@ -200,3 +200,8 @@ Manual Test Status: Pending
     - En 'Tipo de relación', tener las opciones 'Madre', 'Padre', 'Hermana/o', 'Tutor Legal', 'Abuela/o', 'Otro'. En caso de seleccionar 'Otro', agregar una text box para especificar el tipo de relacion.
     - En 'Contactos de emergencia: Relacion', cambiar a 'Tipo de Relacion'. Todos los 'Tipo de Relacion' tienen las mismas opciones.
     - En curso, dar la opcion de escoger una lista de "PreKinder', 'Kinder', '1ro Basico', '2do Basico', ..., '8vo Basico', '1ro Medio', '2do Medio', '3ro Medio' y '4to Medio', y opcion de secciones 'A' y 'B'
+
+## Checklist
+
+Implementation Status: Implemented (branch F007)
+Manual Test Status: Pending

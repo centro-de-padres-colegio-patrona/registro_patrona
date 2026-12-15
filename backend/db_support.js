@@ -328,7 +328,8 @@ const correosTipoSchema = new mongoose.Schema({
 
 const personaRelacionSchema = new mongoose.Schema({
   nombre_completo: { type: String, required: true, trim: true },
-  tipo_relacion: { type: String, required: true, enum: ['padre', 'madre', 'familiar', 'apoderado', 'hijo'] },
+  tipo_relacion: { type: String, required: true, enum: ['padre', 'madre', 'hermano', 'tutor_legal', 'abuelo', 'otro', 'familiar', 'apoderado', 'hijo'] },
+  tipo_relacion_otro: { type: String, trim: true },
   es_apoderado: { type: Boolean, default: false },
 }, { _id: false });
 

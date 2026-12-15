@@ -22,7 +22,24 @@ window.fetch = async (url, options = {}) => {
   if (path === '/api/config') result = { apiKey: 'test' };
   else if (path === '/api/matricula/borrador') result = method === 'GET' ? { borrador: null } : {};
   else if (method !== 'GET') result = { ...body, _id: `saved-${++nextId}` };
-  else if (path === '/api/personas') result = [{ _id: 'student-1', nombre_completo: 'Estudiante existente', tipo_persona: 'estudiante' }];
+  else if (path === '/api/personas') result = [
+    {
+      _id: 'student-1',
+      nombre_completo: 'Estudiante existente',
+      tipo_persona: 'estudiante',
+    },
+    {
+      _id: 'student-family',
+      nombre_completo: 'Ángela Pérez',
+      tipo_persona: 'estudiante',
+      rut: '12.345.678-9',
+      fecha_nacimiento: '2018-03-10',
+      email: 'angela@example.com',
+      telefono: '+56 9 1111 2222',
+      domicilio: { calle: 'Los Álamos', numero: '123', casa: 'B', departamento: '4', comuna: 'La Florida' },
+      relaciones: [{ nombre_completo: 'María Pérez', tipo_relacion: 'madre', es_apoderado: true }],
+    },
+  ];
   else if (path === '/api/info_matricula/matriculas') result = [storedMatricula];
   else if (path === '/api/info_matricula/fichas_salud') result = [storedHealth];
   else if (path === '/api/info_matricula/comprobantes_cheques') result = [];
@@ -37,6 +54,14 @@ window.addEventListener('load', async () => {
     }
     assert(!document.querySelector('#matricula-form').classList.contains('hidden'), document.querySelector('#loading').textContent);
     const first = studentCards()[0];
+    const familyName = first.querySelector('[data-person="nombre_completo"]');
+    familyName.value = 'angela perez';
+    familyName.dispatchEvent(new Event('input', { bubbles: true }));
+    assert(first.querySelector('[data-person="rut"]').value === '12.345.678-9', 'Debe completar el RUT por coincidencia normalizada');
+    assert(first.querySelector('[data-person="domicilio.calle"]').value === 'Los Álamos', 'Debe completar la dirección por coincidencia');
+    const cohabitantNames = [...studentField(first, 'convivientes-list').querySelectorAll('.repeat-card')]
+      .map((row) => row.querySelector('[data-conviviente="nombre_completo"]')?.value);
+    assert(cohabitantNames.includes('María Pérez'), 'Debe completar las personas con quien vive');
     const today = new Date();
     const todayValue = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
     assert(first.contains(studentField(first, 'alergia-detalle')), 'La ficha de salud debe pertenecer al estudiante');

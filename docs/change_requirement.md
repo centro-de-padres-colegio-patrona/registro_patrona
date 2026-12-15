@@ -168,3 +168,8 @@ Manual Test Status: Pending
 ## Description: 
 
 Datos Personales del Estudiante: Detectar si el nombre completo coincide con la lista de personas con quien vive, y auto completar los datos coincidentes, como direccion particular (calle, numero, etc), personas con quien vive, y cualquier otro que corresponda a informacion familiar
+
+## Checklist
+
+Implementation Status: Implemented (branch F005)
+Manual Test Status: Pending

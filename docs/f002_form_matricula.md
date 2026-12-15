@@ -25,6 +25,10 @@ Las rutas consumidas son `GET/POST/PUT /api/personas`, `GET/POST/PUT /api/info_m
 
 El borrador usa `GET/PUT /api/matricula/borrador` y solo permite acceso a una sesión autenticada. El servidor obtiene el identificador del usuario desde la sesión; no acepta un ID de usuario proporcionado por el cliente.
 
+Sin sesión, el formulario limpia el almacenamiento del navegador y redirige la ventana principal a `/logout`, incluso cuando se abre dentro del panel o con `id_matricula`.
+
+El curso y la sección se seleccionan por separado y se guardan juntos en el campo existente `curso` (por ejemplo, `2MB`). Los cursos anteriores que no correspondan a la lista se conservan al editarlos. Las relaciones de adultos, convivientes y contactos usan las mismas opciones; «Otro» permite especificar un texto. Se mantienen los valores libres y relaciones anteriores al cargar registros o borradores.
+
 ## Edición
 
 El selector lista las matrículas de la organización. Al cargar una existente, se consultan su ficha de salud y comprobante asociado, y se precargan los datos en cada sección. El botón «Guardar datos» está desactivado hasta que se modifica el formulario y se desactiva inmediatamente al iniciar el guardado. Al finalizar correctamente, crea o actualiza las cuatro colecciones usando los identificadores devueltos por F001; un error permite volver a intentar.

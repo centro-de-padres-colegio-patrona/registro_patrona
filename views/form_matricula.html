@@ -123,7 +123,6 @@
             <div class="form-card">
               <div class="card-heading"><h3>Datos personales del estudiante</h3><button type="button" class="btn btn-danger remove-student hidden">Eliminar estudiante</button></div>
               <div class="form-row">
-                <div class="form-field"><label>Estudiante existente (opcional)</label><select class="existing-student"><option value="">Crear estudiante nuevo</option></select></div>
                 <div class="form-field"><label>Nombre completo</label><input data-person="nombre_completo" required></div>
                 <input type="hidden" data-person="tipo_persona" value="estudiante">
                 <div class="form-field"><label>RUT</label><input data-person="rut"></div>
@@ -142,7 +141,8 @@
         <div class="form-card">
           <div class="form-row">
             <div class="form-field form-field--small"><label for="anio-escolar">Año escolar</label><input id="anio-escolar" type="number" value="2027" readonly required></div>
-            <div class="form-field"><label for="curso">Curso</label><input id="curso"></div>
+            <div class="form-field"><label for="curso">Curso</label><select id="curso"><option value="">Seleccione un curso</option><option value="PK">PreKinder</option><option value="K">Kinder</option><option value="1">1ro Básico</option><option value="2">2do Básico</option><option value="3">3ro Básico</option><option value="4">4to Básico</option><option value="5">5to Básico</option><option value="6">6to Básico</option><option value="7">7mo Básico</option><option value="8">8vo Básico</option><option value="1M">1ro Medio</option><option value="2M">2do Medio</option><option value="3M">3ro Medio</option><option value="4M">4to Medio</option></select></div>
+            <div class="form-field form-field--small"><label for="seccion">Sección</label><select id="seccion"><option value="">Seleccione una sección</option><option value="A">A</option><option value="B">B</option></select></div>
             <div class="form-field form-field--small"><label for="edad">Edad al 31 de marzo</label><input id="edad" type="number" min="0"></div>
             <div class="form-field"><label for="colegio-procedencia">Colegio de procedencia</label><input id="colegio-procedencia"></div>
           </div>
@@ -310,8 +310,9 @@
       <div class="form-row">
         <div class="form-field"><label>Nombre completo</label><input data-relation="nombre_completo"></div>
         <div class="form-field"><label>Tipo de relación</label>
-          <select data-relation="tipo_relacion"><option value="padre">Padre</option><option value="madre">Madre</option><option value="familiar">Familiar</option><option value="apoderado">Apoderado</option><option value="hijo">Hijo/a</option></select>
+          <select data-relation="tipo_relacion"></select>
         </div>
+        <div class="form-field relation-other hidden"><label>Especifique el tipo de relación <input class="relation-other-input"></label></div>
         <div class="form-field"><label class="check-label"><input type="checkbox" data-relation="es_apoderado">Es apoderado</label></div>
         <div class="form-field"><button type="button" class="btn btn-danger remove-card">Eliminar</button></div>
       </div>
@@ -321,7 +322,8 @@
     <div class="repeat-card">
       <div class="form-row">
         <div class="form-field"><label>Nombre completo</label><input data-conviviente="nombre_completo"></div>
-        <div class="form-field"><label>Tipo de relación</label><input data-conviviente="tipo_relacion"></div>
+        <div class="form-field"><label>Tipo de relación</label><select data-conviviente="tipo_relacion"></select></div>
+        <div class="form-field relation-other hidden"><label>Especifique el tipo de relación <input class="relation-other-input"></label></div>
         <div class="form-field"><button type="button" class="btn btn-danger remove-card">Eliminar</button></div>
       </div>
     </div>
@@ -331,7 +333,8 @@
       <div class="form-row">
         <div class="form-field form-field--small"><label>Prioridad</label><select data-contacto="prioridad"><option>1</option><option>2</option><option>3</option><option>4</option></select></div>
         <div class="form-field"><label>Nombre completo</label><input data-contacto="nombre_completo"></div>
-        <div class="form-field"><label>Relación</label><input data-contacto="relacion"></div>
+        <div class="form-field"><label>Tipo de relación</label><select data-contacto="relacion"></select></div>
+        <div class="form-field relation-other hidden"><label>Especifique el tipo de relación <input class="relation-other-input"></label></div>
       </div>
       <div class="form-row">
         <div class="form-field"><label>Teléfono</label><input data-contacto="telefono" type="tel"></div>
@@ -398,6 +401,64 @@
       'cheques-list': { templateId: 'cheque-template', prefix: 'cheque' },
     };
 
+    const relationOptions = [
+      ['', 'Seleccione una relación'], ['madre', 'Madre'], ['padre', 'Padre'],
+      ['hermano', 'Hermana/o'], ['tutor_legal', 'Tutor Legal'], ['abuelo', 'Abuela/o'], ['otro', 'Otro'],
+    ];
+
+    function setupRelation(row, selector, storedValue = '', storedOther = '') {
+      const select = row.querySelector(selector);
+      const other = row.querySelector('.relation-other-input');
+      const name = row.querySelector('[data-relation="nombre_completo"]');
+      select.replaceChildren(...relationOptions.map(([value, label]) => new Option(label, value)));
+      const normalized = normalizePersonName(storedValue).replace(/\s+/g, '_');
+      const matched = relationOptions.find(([value, label]) =>
+        value && (value === normalized || normalizePersonName(label).replace(/\s+/g, '_') === normalized)
+      );
+      select.value = matched ? matched[0] : storedValue ? 'otro' : '';
+      other.value = matched?.[0] === 'otro' ? storedOther : matched ? '' : storedValue;
+      const update = () => {
+        const isOther = select.value === 'otro';
+        other.closest('.relation-other').classList.toggle('hidden', !isOther);
+        other.required = isOther;
+        if (name) select.required = Boolean(name.value.trim());
+      };
+      select.onchange = update;
+      if (name) name.oninput = update;
+      update();
+    }
+
+    function relationValue(row, selector) {
+      const value = row.querySelector(selector).value;
+      return value === 'otro' ? row.querySelector('.relation-other-input').value.trim() : value;
+    }
+
+    function setCourse(card, storedCourse) {
+      const course = studentField(card, 'curso');
+      const section = studentField(card, 'seccion');
+      course.querySelectorAll('[data-legacy-course]').forEach((option) => option.remove());
+      const raw = String(storedCourse || '').trim();
+      const match = raw.toUpperCase().match(/^(PK|K|[1-8]|[1-4]M)[\s-]*([AB])?$/);
+      if (match) {
+        course.value = match[1];
+        section.value = match[2] || '';
+      } else {
+        if (raw) {
+          const option = new Option(raw, raw);
+          option.dataset.legacyCourse = 'true';
+          course.add(option);
+        }
+        course.value = raw;
+        section.value = '';
+      }
+    }
+
+    function courseValue(card) {
+      const course = studentValue(card, 'curso');
+      const section = studentValue(card, 'seccion');
+      return course ? `${course}${section}` : null;
+    }
+
     function normalizePersonName(name) {
       return (name || '')
         .normalize('NFD')
@@ -414,7 +475,7 @@
       const rows = $$('.repeat-card', list);
       const blankRows = rows.filter((row) => {
         const name = row.querySelector('[data-conviviente="nombre_completo"]')?.value.trim();
-        const relation = row.querySelector('[data-conviviente="tipo_relacion"]')?.value.trim();
+        const relation = relationValue(row, '[data-conviviente="tipo_relacion"]');
         return !name && !relation;
       });
       if (blankRows.length) blankRows[0].remove();
@@ -429,7 +490,7 @@
         if (exists) return;
         addRepeatRow(list.id, {
           nombre_completo: relationName,
-          tipo_relacion: relation.tipo_relacion || 'familiar',
+          tipo_relacion: relation.tipo_relacion === 'otro' ? relation.tipo_relacion_otro : relation.tipo_relacion,
         });
       });
     }
@@ -445,13 +506,11 @@
       if (!person) {
         card.dataset.personId = '';
         card.dataset.autoMatchedName = '';
-        card.querySelector('.existing-student').value = '';
         return;
       }
 
       card.dataset.personId = person._id;
       card.dataset.autoMatchedName = person.nombre_completo || '';
-      card.querySelector('.existing-student').value = person._id;
       for (const field of ['nombre_completo', 'rut', 'fecha_nacimiento', 'email', 'telefono']) {
         const input = card.querySelector(`[data-person="${field}"]`);
         if (!input) continue;
@@ -516,29 +575,6 @@
         updatePersonReferences();
       });
       refreshStudentCardActions();
-      const existing = card.querySelector('.existing-student');
-      existing.replaceChildren(new Option('Crear estudiante nuevo', ''));
-      personas.forEach((person) => {
-        if (person.tipo_persona === 'estudiante') {
-          existing.add(new Option(person.nombre_completo, person._id));
-        }
-      });
-      existing.value = card.dataset.personId;
-      existing.addEventListener('change', () => {
-        const person = personas.find((item) => item._id === existing.value);
-        card.dataset.personId = person?._id || '';
-        for (const field of ['nombre_completo', 'rut', 'fecha_nacimiento', 'email', 'telefono']) {
-          const input = card.querySelector(`[data-person="${field}"]`);
-          if (input) input.value = field === 'fecha_nacimiento' && person?.[field]
-            ? String(person[field]).slice(0, 10)
-            : person?.[field] || '';
-        }
-        for (const field of ['calle', 'numero', 'casa', 'departamento', 'comuna']) {
-          card.querySelector(`[data-person="domicilio.${field}"]`).value = person?.domicilio?.[field] || '';
-        }
-        mergeFamilyRelations(card, person);
-        updatePersonReferences();
-      });
       const studentName = card.querySelector('[data-person="nombre_completo"]');
       studentName?.addEventListener('input', () => detectAndCompleteStudent(card));
       studentField(card, 'anio-escolar').value = '2027';
@@ -566,6 +602,7 @@
       const card = source.cloneNode(true);
       card.dataset.key = '';
       card.dataset.personId = '';
+      card.dataset.autoMatchedName = '';
       card.dataset.matriculaId = '';
       card.dataset.fichaId = '';
       card.querySelectorAll('input, select, textarea').forEach((input) => {
@@ -573,10 +610,8 @@
         else if (input.type === 'checkbox') input.checked = false;
         else input.value = '';
       });
+      setCourse(card, '');
       card.querySelectorAll('.repeat-card').forEach((row) => row.remove());
-      const existing = card.querySelector('.existing-student');
-      existing.value = '';
-      existing.dataset.studentFor = 'empty';
       $('#students-list').appendChild(card);
       initializeStudentCard(card, record, ficha);
       refreshStudentCardActions();
@@ -662,8 +697,15 @@
       return $$('.repeat-card', $(`#${listId}`)).map((row) => ({
         values: Object.fromEntries($$(`[data-${prefix}]`, row).map((input) => [
           input.dataset[prefix],
-          input.type === 'checkbox' ? input.checked : input.value,
+          input.type === 'checkbox' ? input.checked :
+            (prefix === 'conviviente' && input.dataset[prefix] === 'tipo_relacion') ||
+            (prefix === 'contacto' && input.dataset[prefix] === 'relacion')
+              ? relationValue(row, `[data-${prefix}="${input.dataset[prefix]}"]`) : input.value,
         ])),
+        ...(prefix === 'conviviente' || prefix === 'contacto' ? {
+          relationSelection: row.querySelector(`[data-${prefix}="${prefix === 'conviviente' ? 'tipo_relacion' : 'relacion'}"]`).value,
+          relationOther: row.querySelector('.relation-other-input').value,
+        } : {}),
       }));
     }
 
@@ -746,7 +788,11 @@
     function restoreRepeatList(listId, prefix, items) {
       $(`#${listId}`).replaceChildren();
       items.forEach((item) => {
-        addRepeatRow(listId, item.values || {});
+        const row = addRepeatRow(listId, item.values || {});
+        if (item.relationSelection !== undefined && (prefix === 'conviviente' || prefix === 'contacto')) {
+          const field = prefix === 'conviviente' ? 'tipo_relacion' : 'relacion';
+          setupRelation(row, `[data-${prefix}="${field}"]`, item.relationSelection, item.relationOther);
+        }
       });
       if (!items.length) addRepeatRow(listId);
     }
@@ -757,6 +803,7 @@
       cards.slice(1).forEach((card) => card.remove());
       refreshStudentCardActions();
       first.dataset.personId = '';
+      first.dataset.autoMatchedName = '';
       first.dataset.matriculaId = '';
       first.dataset.fichaId = '';
       first.querySelectorAll('input, select, textarea').forEach((input) => {
@@ -764,6 +811,7 @@
         else if (input.type === 'checkbox') input.checked = false;
         else input.value = '';
       });
+      setCourse(first, '');
       first.querySelector('[data-person="tipo_persona"]').value = 'estudiante';
       first.querySelectorAll('.repeat-card').forEach((row) => row.remove());
       ['convivientes-list', 'contactos-list'].forEach((id) => addRepeatRow(studentField(first, id).id));
@@ -801,6 +849,7 @@
             const field = studentCards()[0].querySelector(`[data-student-field="${CSS.escape(id)}"]`);
             if (!field) return;
             if (field.type === 'checkbox') field.checked = Boolean(fieldValue);
+            else if (id === 'curso') setCourse(studentCards()[0], fieldValue);
             else field.value = fieldValue == null ? '' : fieldValue;
           }
         });
@@ -813,7 +862,6 @@
             card.dataset.matriculaId = item.matricula_id || '';
             card.dataset.fichaId = item.ficha_id || '';
             setPersonData(card, item.data || {});
-            card.querySelector('.existing-student').value = item.id || '';
             Object.entries(item.fields || {}).forEach(([key, fieldValue]) => {
               const [kind, name] = key.split(':', 2);
               const input = kind === 'health'
@@ -823,6 +871,7 @@
                   : card.querySelector(`[data-student-field="${CSS.escape(name)}"]`);
               if (!input) return;
               if (input.type === 'checkbox') input.checked = Boolean(fieldValue);
+              else if (kind === 'field' && name === 'curso') setCourse(card, fieldValue);
               else input.value = fieldValue == null ? '' : fieldValue;
             });
             restoreRepeatList(studentField(card, 'convivientes-list').id, 'conviviente', item.convivientes || []);
@@ -833,7 +882,6 @@
           if (legacyStudent) {
             setPersonData(studentCards()[0], legacyStudent.data || {});
             studentCards()[0].dataset.personId = legacyStudent.id || '';
-            studentCards()[0].querySelector('.existing-student').value = legacyStudent.id || '';
           }
           restoreRepeatList(studentField(studentCards()[0], 'convivientes-list').id, 'conviviente', draft.convivientes || []);
           restoreRepeatList(studentField(studentCards()[0], 'contactos-list').id, 'contacto', draft.contactos || []);
@@ -875,7 +923,7 @@
       const node = $('#relation-template').content.cloneNode(true);
       const row = node.querySelector('.relation-row');
       row.querySelector('[data-relation="nombre_completo"]').value = relation.nombre_completo || '';
-      row.querySelector('[data-relation="tipo_relacion"]').value = relation.tipo_relacion || 'familiar';
+      setupRelation(row, '[data-relation="tipo_relacion"]', relation.tipo_relacion, relation.tipo_relacion_otro);
       row.querySelector('[data-relation="es_apoderado"]').checked = Boolean(relation.es_apoderado);
       row.querySelector('.remove-card').addEventListener('click', () => row.remove());
       container.appendChild(node);
@@ -1005,6 +1053,8 @@
       return $$('.relation-row', card).map((row) => ({
         nombre_completo: row.querySelector('[data-relation="nombre_completo"]').value.trim(),
         tipo_relacion: row.querySelector('[data-relation="tipo_relacion"]').value,
+        tipo_relacion_otro: row.querySelector('[data-relation="tipo_relacion"]').value === 'otro'
+          ? relationValue(row, '[data-relation="tipo_relacion"]') : undefined,
         es_apoderado: row.querySelector('[data-relation="es_apoderado"]').checked,
       })).filter((relation) => relation.nombre_completo);
     }
@@ -1070,6 +1120,10 @@
         if (input.type === 'date') input.value = data[field] ? String(data[field]).slice(0, 10) : '';
         else input.value = data[field] == null ? '' : data[field];
       }
+      if (prefix === 'conviviente' || prefix === 'contacto') {
+        const field = prefix === 'conviviente' ? 'tipo_relacion' : 'relacion';
+        setupRelation(row, `[data-${prefix}="${field}"]`, data[field]);
+      }
       if (prefix === 'contacto' && !data.prioridad) {
         const count = $$('.repeat-card', list).length;
         row.querySelector('[data-contacto="prioridad"]').value = String(Math.min(count + 1, 4));
@@ -1085,7 +1139,9 @@
         const result = {};
         $$(`[data-${prefix}]`, row).forEach((input) => {
           const field = input.dataset[prefix];
-          result[field] = input.type === 'number' ? (input.value === '' ? null : Number(input.value)) :
+          result[field] = ((prefix === 'conviviente' && field === 'tipo_relacion') || (prefix === 'contacto' && field === 'relacion'))
+            ? (relationValue(row, `[data-${prefix}="${field}"]`) || null) :
+            input.type === 'number' ? (input.value === '' ? null : Number(input.value)) :
             input.type === 'date' ? (input.value || null) : (input.value.trim() || null);
         });
         return result;
@@ -1229,13 +1285,12 @@
         const input = card.querySelector(`[data-person="domicilio.${field}"]`);
         if (input) input.value = student?.domicilio?.[field] || '';
       }
-      card.querySelector('.existing-student').value = student?._id || '';
       const set = (id, value) => {
         const input = studentField(card, id);
         input.value = input.type === 'date' && value ? String(value).slice(0, 10) : value == null ? '' : value;
       };
       set('anio-escolar', 2027);
-      set('curso', record?.curso);
+      setCourse(card, record?.curso);
       set('edad', record?.edad_al_31_03);
       set('colegio-procedencia', record?.colegio_procedencia);
       set('diagnostico', record?.diagnostico_relevante);
@@ -1305,7 +1360,6 @@
         new Set(String(parent.dataset.personId) === String(record.id_responsable_legal) ? [card.dataset.key] : []),
       ])));
       ensureDefaultPersonCards();
-      card.querySelector('.existing-student').value = card.dataset.personId;
       showStatus('');
     }
 
@@ -1360,7 +1414,7 @@
             : await send('POST', '/api/personas', data);
           savedPeople.set(card.dataset.key, saved);
           card.dataset.personId = saved._id;
-          const existing = card.querySelector('.existing-person, .existing-student');
+          const existing = card.querySelector('.existing-person');
           if (existing) existing.value = saved._id;
         }
         const savedRecords = [];
@@ -1376,7 +1430,7 @@
             id_organizacion: organizationInput.value.trim(),
             id_estudiante: student._id,
             anio_escolar: 2027,
-            curso: studentOptionalValue(card, 'curso'),
+            curso: courseValue(card),
             edad_al_31_03: studentValue(card, 'edad') ? Number(studentValue(card, 'edad')) : null,
             colegio_procedencia: studentOptionalValue(card, 'colegio-procedencia'),
             diagnostico_relevante: studentOptionalValue(card, 'diagnostico'),
@@ -1427,7 +1481,7 @@
           alumnos: [...previousStudents, ...savedRecords.map(({ card, person }) => ({
             id_estudiante: person._id,
             nombre_completo: card.querySelector('[data-person="nombre_completo"]').value.trim(),
-            curso: studentOptionalValue(card, 'curso'),
+            curso: courseValue(card),
           }))],
           total_cheques: value('#total-cheques') ? Number(value('#total-cheques')) : chequeRows.length,
           monto_total: value('#monto-total') ? Number(value('#monto-total')) : chequeRows.reduce((total, item) => total + (Number(item.monto) || 0), 0),
@@ -1476,10 +1530,11 @@
         console.info('[form_matricula] Inicializando formulario:', {
           organization: organizationInput.value.trim(),
         });
+        if (!organizationInput.value.trim()) throw new Error('Debe indicar la organización.');
+        const draftResponse = await request(draftUrl());
         const config = await request('/api/config');
         apiKey = config.apiKey || '';
         if (!apiKey) throw new Error('No fue posible obtener la clave de acceso a la API.');
-        if (!organizationInput.value.trim()) throw new Error('Debe indicar la organización.');
         const organization = encodeURIComponent(organizationInput.value.trim());
         [personas, matriculas, fichasSalud] = await Promise.all([
           request(`/api/personas?id_organizacion=${organization}`),
@@ -1495,14 +1550,20 @@
         if (params.get('id_matricula')) {
           await loadMatricula(params.get('id_matricula'));
         } else {
-          const draftResponse = await request(draftUrl());
           if (!await restoreDraft(draftResponse.borrador)) resetStudents();
         }
         $('#loading').classList.add('hidden');
         $('#matricula-form').classList.remove('hidden');
       } catch (error) {
         if (error.status === 401) {
-          window.location.replace('/');
+          try {
+            sessionStorage.clear();
+            localStorage.clear();
+            window.top.location.href = '/logout';
+          } catch (logoutError) {
+            console.error('[form_matricula] Error al cerrar sesión:', logoutError);
+            window.top.location.href = '/';
+          }
           return;
         }
         console.error('[form_matricula] Error de inicialización:', error);

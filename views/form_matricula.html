@@ -364,6 +364,7 @@
     let apiKey = '';
     let personas = [];
     let matriculas = [];
+    let fichasSalud = [];
     let comprobanteActual = null;
     let personCardSequence = 0;
     let studentCardSequence = 0;
@@ -398,6 +399,89 @@
       'contactos-list': { templateId: 'contacto-template', prefix: 'contacto' },
       'cheques-list': { templateId: 'cheque-template', prefix: 'cheque' },
     };
+
+    function normalizePersonName(name) {
+      return (name || '')
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .trim()
+        .replace(/\s+/g, ' ')
+        .toLocaleLowerCase('es');
+    }
+
+    function mergeFamilyRelations(card, person) {
+      const relations = person?.relaciones || [];
+      if (!relations.length) return;
+      const list = studentField(card, 'convivientes-list');
+      const rows = $$('.repeat-card', list);
+      const blankRows = rows.filter((row) => {
+        const name = row.querySelector('[data-conviviente="nombre_completo"]')?.value.trim();
+        const relation = row.querySelector('[data-conviviente="tipo_relacion"]')?.value.trim();
+        return !name && !relation;
+      });
+      if (blankRows.length) blankRows[0].remove();
+
+      relations.forEach((relation) => {
+        const relationName = relation.nombre_completo?.trim();
+        if (!relationName) return;
+        const normalizedName = normalizePersonName(relationName);
+        const exists = $$('.repeat-card', list).some((row) =>
+          normalizePersonName(row.querySelector('[data-conviviente="nombre_completo"]')?.value) === normalizedName
+        );
+        if (exists) return;
+        const row = addRepeatRow(list.id, {
+          nombre_completo: relationName,
+          tipo_relacion: relation.tipo_relacion || 'familiar',
+        });
+        const linked = personas.find((person) => normalizePersonName(person.nombre_completo) === normalizedName);
+        if (linked) row.querySelector('.person-reference').value = linked._id;
+      });
+    }
+
+    function detectAndCompleteStudent(card) {
+      const nameInput = card.querySelector('[data-person="nombre_completo"]');
+      const normalizedName = normalizePersonName(nameInput?.value);
+      if (!normalizedName) return;
+      const person = personas.find((item) =>
+        item.tipo_persona === 'estudiante' &&
+        normalizePersonName(item.nombre_completo) === normalizedName
+      );
+      if (!person) {
+        card.dataset.personId = '';
+        card.dataset.autoMatchedName = '';
+        card.querySelector('.existing-student').value = '';
+        return;
+      }
+
+      card.dataset.personId = person._id;
+      card.dataset.autoMatchedName = person.nombre_completo || '';
+      card.querySelector('.existing-student').value = person._id;
+      for (const field of ['nombre_completo', 'rut', 'fecha_nacimiento', 'email', 'telefono']) {
+        const input = card.querySelector(`[data-person="${field}"]`);
+        if (!input) continue;
+        input.value = field === 'fecha_nacimiento' && person[field]
+          ? String(person[field]).slice(0, 10)
+          : person[field] || '';
+      }
+      for (const field of ['calle', 'numero', 'casa', 'departamento', 'comuna']) {
+        const input = card.querySelector(`[data-person="domicilio.${field}"]`);
+        if (input) input.value = person.domicilio?.[field] || '';
+      }
+
+      const matricula = matriculas.find((item) => String(item.id_estudiante) === String(person._id));
+      if (matricula) {
+        const ficha = fichasSalud.find((item) => String(item.id_matricula) === String(matricula._id) ||
+          String(item.id_estudiante) === String(person._id));
+        populateMatricula(card, matricula, ficha || null, null);
+      }
+      mergeFamilyRelations(card, person);
+      updatePersonReferences();
+      console.info('[form_matricula] Datos familiares completados por coincidencia:', {
+        studentKey: card.dataset.key,
+        personId: person._id,
+        name: person.nombre_completo,
+      });
+    }
 
     function initializeStudentCard(card, record = null, ficha = null) {
       const key = card.dataset.key || `estudiante-${studentCardSequence++}`;
@@ -456,8 +540,11 @@
         for (const field of ['calle', 'numero', 'casa', 'departamento', 'comuna']) {
           card.querySelector(`[data-person="domicilio.${field}"]`).value = person?.domicilio?.[field] || '';
         }
+        mergeFamilyRelations(card, person);
         updatePersonReferences();
       });
+      const studentName = card.querySelector('[data-person="nombre_completo"]');
+      studentName?.addEventListener('input', () => detectAndCompleteStudent(card));
       studentField(card, 'anio-escolar').value = '2027';
       if (record) populateMatricula(card, record, ficha, null);
       else {
@@ -1330,7 +1417,13 @@
         const savedPeople = new Map();
         for (const card of [...students, ...parents]) {
           const data = personData(card);
-          const id = card.dataset.personId;
+          let id = card.dataset.personId;
+          if (card.classList.contains('student-card') && card.dataset.autoMatchedName &&
+              normalizePersonName(card.querySelector('[data-person="nombre_completo"]').value) !==
+              normalizePersonName(card.dataset.autoMatchedName)) {
+            id = '';
+            card.dataset.personId = '';
+          }
           const saved = id
             ? await send('PUT', `/api/personas/${encodeURIComponent(id)}`, data)
             : await send('POST', '/api/personas', data);
@@ -1457,9 +1550,10 @@
         if (!apiKey) throw new Error('No fue posible obtener la clave de acceso a la API.');
         if (!organizationInput.value.trim()) throw new Error('Debe indicar la organización.');
         const organization = encodeURIComponent(organizationInput.value.trim());
-        [personas, matriculas] = await Promise.all([
+        [personas, matriculas, fichasSalud] = await Promise.all([
           request(`/api/personas?id_organizacion=${organization}`),
           request(`/api/info_matricula/matriculas?id_organizacion=${organization}`),
+          request(`/api/info_matricula/fichas_salud?id_organizacion=${organization}`),
         ]);
         console.info('[form_matricula] Datos iniciales cargados:', {
           personas: personas.length,

@@ -161,3 +161,10 @@ Analizar documentos de matricula pdf:
 
 Implementation Status: Implemented (branch F004-some-improvements)
 Manual Test Status: Pending
+
+
+# F005:
+
+## Description: 
+
+En datos personales, la direccion, agregar una casilla

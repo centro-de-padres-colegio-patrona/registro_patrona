@@ -167,4 +167,4 @@ Manual Test Status: Pending
 
 ## Description: 
 
-En datos personales, la direccion, agregar una casilla
+Datos Personales del Estudiante: Detectar si el nombre completo coincide con la lista de personas con quien vive, y auto completar los datos coincidentes, como direccion particular (calle, numero, etc), personas con quien vive, y cualquier otro que corresponda a informacion familiar

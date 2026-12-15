@@ -53,6 +53,13 @@ window.addEventListener('load', async () => {
       await new Promise((resolve) => setTimeout(resolve, 10));
     }
     assert(!document.querySelector('#matricula-form').classList.contains('hidden'), document.querySelector('#loading').textContent);
+    const adultCards = [...document.querySelectorAll('.person-card')];
+    assert(adultCards.length === 3, 'Deben mostrarse los tres adultos responsables');
+    assert(adultCards.map((card) => card.querySelector('.card-heading h3').textContent).join('|') ===
+      'Persona responsable del estudiante ante el colegio|Segundo progenitor|Apoderado', 'Los adultos deben estar identificados por su rol');
+    const personTypes = [...adultCards[0].querySelector('[data-person="tipo_persona"]').options].map((option) => option.value);
+    assert(personTypes.join('|') === 'madre|padre|tutor_legal|apoderado', 'Los tipos de persona no corresponden a los permitidos');
+    assert(!document.querySelector('.person-reference'), 'No deben existir campos de persona vinculada');
     const first = studentCards()[0];
     const familyName = first.querySelector('[data-person="nombre_completo"]');
     familyName.value = 'angela perez';
@@ -96,8 +103,12 @@ window.addEventListener('load', async () => {
     second.querySelector('[data-student-list="contactos-list"]').click();
     assert(studentField(second, 'contactos-list').querySelectorAll('.repeat-card').length === 2, 'No se agregó el contacto al estudiante correcto');
     assert(studentField(first, 'contactos-list').querySelectorAll('.repeat-card').length === 1, 'Se modificó el contacto de otro estudiante');
+    const contact = studentField(second, 'contactos-list').querySelectorAll('.repeat-card')[1];
+    contact.querySelector('[data-contacto="nombre_completo"]').value = 'Contacto familiar';
+    contact.querySelector('[data-contacto="relacion"]').value = 'Tía';
 
     const draft = serializeDraft();
+    assert(!Object.hasOwn(draft.students[0].convivientes[0], 'reference'), 'El borrador no debe guardar vínculos a personas');
     await restoreDraft(draft);
     const restored = studentCards();
     assert(restored.length === 2, 'El borrador debe restaurar ambos estudiantes');
@@ -112,12 +123,17 @@ window.addEventListener('load', async () => {
     assert(healthSaves.length === 2, `Se esperaban dos fichas guardadas: ${document.querySelector('#status').textContent}`);
     const studentSaves = requests.filter((request) => request.path === '/api/personas' && request.method === 'POST');
     assert(studentSaves[0].body.domicilio.calle === 'Calle del Estudiante', 'La dirección del estudiante debe guardarse con sus datos personales');
+    const adultSaves = studentSaves.filter((request) => request.body.tipo_persona !== 'estudiante');
+    assert(adultSaves.length === 1 && adultSaves[0].body.tipo_persona === 'apoderado', 'Las personas responsables deben guardar su tipo y omitir tarjetas vacías');
     assert(healthSaves[0].body.condiciones_medicas.alergias.detalle === 'Polen', 'Ficha incorrecta del primer estudiante');
     assert(healthSaves[0].body.condiciones_medicas.asma && healthSaves[0].body.seguro_salud_privado, 'No se guardaron las casillas de salud');
     assert(healthSaves[0].body.rut_firmante === '12.345.678-5', 'El RUT guardado debe provenir del apoderado');
     assert(healthSaves[0].body.certifica_aptitud_educacion_fisica && healthSaves[0].body.autoriza_actividades_deportivas, 'La autorización combinada debe llenar ambos campos existentes');
     assert(healthSaves[1].body.condiciones_medicas.alergias.detalle === 'Leche', 'Ficha incorrecta del segundo estudiante');
     const matriculaSaves = requests.filter((request) => request.path === '/api/info_matricula/matriculas' && request.method === 'POST');
+    assert(matriculaSaves.every((request) =>
+      [...request.body.personas_con_quien_vive, ...request.body.contactos_emergencia].every((item) => !Object.hasOwn(item, 'persona_id'))
+    ), 'La matrícula no debe guardar vínculos a personas');
     assert(matriculaSaves[0].body.declaraciones.acepta_reglamentos, 'No se guardó la declaración');
     assert(matriculaSaves[0].body.declaraciones.certifica_aptitud_educacion_fisica && matriculaSaves[0].body.declaraciones.autoriza_actividades_deportivas, 'La autorización combinada debe mantenerse compatible con los datos anteriores');
 
@@ -148,6 +164,20 @@ window.addEventListener('load', async () => {
     assert(studentField(studentCards()[0], 'contrato-firma').value === todayValue, 'Los borradores antiguos deben completar la fecha del contrato');
     assert(studentField(studentCards()[0], 'fecha-firma-salud').value === todayValue, 'Los borradores antiguos deben completar la fecha de salud');
     assert(document.querySelector('#fecha-firma-cheques').value === todayValue, 'Los borradores antiguos deben completar la fecha de cheques');
+    const fetchBeforeUnauthorizedTest = window.fetch;
+    window.fetch = async () => ({
+      ok: false,
+      status: 401,
+      json: async () => ({ error: 'Debe iniciar sesión para acceder a su borrador de matrícula.' }),
+    });
+    let unauthorizedStatus;
+    try {
+      await request('/api/matricula/borrador');
+    } catch (error) {
+      unauthorizedStatus = error.status;
+    }
+    window.fetch = fetchBeforeUnauthorizedTest;
+    assert(unauthorizedStatus === 401, 'La solicitud debe conservar el estado 401 para redirigir al inicio');
     document.body.dataset.testResult = 'ok';
   } catch (error) {
     document.body.dataset.testResult = `ERROR: ${error.stack || error.message}`;

@@ -184,3 +184,8 @@ Manual Test Status: Pending
 - Eliminar los campos persona vinculada. Existen otras fuentes para determinar las relaciones entre personas, como 'personas con quien vive' y los datos de 'Madre, Padre o Tutor Legal'
 - En 'Madre, Padre o Tutor Legal', tipo de persona las opciones deben ser: 'Madre', 'Padre', 'Tutor Legal' y 'Apoderado'
   - En vez de 'Persona', debe aparecer 'PERSONA RESPONSABLE DEL ESTUDIANTE ANTE EL COLEGIO', luego debe haber una segunda persona que diga 'SEGUNDO PROGENITOR' y un tercero que diga 'APODERADO'. No es necesario que esten en mayusculas, puede ser tipo oracion.
+
+## Checklist
+
+Implementation Status: Implemented (branch F006)
+Manual Test Status: Pending

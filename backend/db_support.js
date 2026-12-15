@@ -343,7 +343,7 @@ const domicilioPersonaSchema = new mongoose.Schema({
 const personaSchema = new mongoose.Schema({
   id_organizacion: { type: String, required: true, index: true },
   nombre_completo: { type: String, required: true, trim: true },
-  tipo_persona: { type: String, required: true, enum: ['apoderado', 'estudiante', 'familiar'] },
+  tipo_persona: { type: String, required: true, enum: ['apoderado', 'estudiante', 'familiar', 'madre', 'padre', 'tutor_legal'] },
   email: { type: String, trim: true, lowercase: true },
   rut: { type: String, trim: true },
   fecha_nacimiento: Date,
@@ -358,14 +358,12 @@ const personaSchema = new mongoose.Schema({
 });
 
 const personaVinculoSchema = new mongoose.Schema({
-  persona_id: { type: mongoose.Schema.Types.ObjectId, ref: 'Persona' },
   nombre_completo: { type: String, required: true, trim: true },
   tipo_relacion: { type: String, trim: true },
 }, { _id: false });
 
 const contactoEmergenciaSchema = new mongoose.Schema({
   prioridad: { type: Number, required: true, min: 1, max: 4 },
-  persona_id: { type: mongoose.Schema.Types.ObjectId, ref: 'Persona' },
   nombre_completo: { type: String, required: true, trim: true },
   relacion: { type: String, trim: true },
   telefono: { type: String, trim: true },

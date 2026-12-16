@@ -234,3 +234,12 @@ Manual Test Status: Pending
 # Descripcion:
 
 - En views/form_matricula: La reutilizacion de 'Personas con quien vive' no se esta realizando en el segundo estudiante. Corregir. Utilizar de prueba el estudiante de 'Nombre Completo' 'Cristóbal Nicolás Herrera Messina' y la segunda estudiante de 'Nombre Completo' 'Florencia Isidora Herrera Messina'
+
+## Solución
+
+Al restaurar un borrador, se vuelven a sincronizar las listas de convivientes y contactos del primer estudiante con los estudiantes cuyo nombre aparece entre sus convivientes. Así, el segundo estudiante conserva la información familiar compartida incluso cuando se restaura desde un borrador.
+
+## Checklist
+
+Implementation Status: Implemented (branch B008-01)
+Manual Test Status: Pending

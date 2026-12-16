@@ -237,6 +237,42 @@ window.addEventListener('load', async () => {
     assert(studentField(studentCards()[0], 'fecha-firma-salud').value === todayValue, 'Los borradores antiguos deben completar la fecha de salud');
     assert(document.querySelector('#fecha-firma-cheques').value === todayValue, 'Los borradores antiguos deben completar la fecha de cheques');
 
+    await restoreDraft({
+      version: 2,
+      students: [
+        {
+          data: { nombre_completo: 'Cristóbal Nicolás Herrera Messina' },
+          convivientes: [{
+            values: { nombre_completo: 'Florencia Isidora Herrera Messina', tipo_relacion: 'hermano' },
+            relationSelection: 'hermano',
+            relationOther: '',
+          }],
+          contactos: [{
+            values: { nombre_completo: 'Contacto familiar', telefono: '12345', relacion: 'madre' },
+            relationSelection: 'madre',
+            relationOther: '',
+          }],
+        },
+        {
+          data: { nombre_completo: 'Florencia Isidora Herrera Messina' },
+          convivientes: [],
+          contactos: [],
+        },
+      ],
+      personas: [],
+      cheques: [],
+    });
+    const restoredSibling = studentCards()[1];
+    assert(
+      studentField(restoredSibling, 'convivientes-list').querySelector('[data-conviviente="nombre_completo"]').value ===
+        'Florencia Isidora Herrera Messina',
+      'Al restaurar un borrador, deben repetirse los convivientes en el segundo estudiante coincidente'
+    );
+    assert(
+      studentField(restoredSibling, 'contactos-list').querySelector('[data-contacto="telefono"]').value === '12345',
+      'Al restaurar un borrador, deben repetirse los contactos en el segundo estudiante coincidente'
+    );
+
     resetStudents();
     const source = studentCards()[0];
     const sourceName = source.querySelector('[data-person="nombre_completo"]');

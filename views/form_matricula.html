@@ -925,6 +925,7 @@
           if (!studentValue(card, 'fecha-firma-salud')) studentField(card, 'fecha-firma-salud').value = todayLocalDate();
         });
         if (!value('#fecha-firma-cheques')) setInput('#fecha-firma-cheques', todayLocalDate());
+        copyFirstStudentFamily();
         updatePersonReferences();
         $('#select-matricula').value = draft.matricula_id || '';
         if (loadedCheque) comprobanteActual = loadedCheque;

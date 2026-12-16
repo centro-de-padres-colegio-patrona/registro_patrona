@@ -244,7 +244,6 @@
             <div class="form-field"><label for="rut-titular">RUT del titular</label><input id="rut-titular"></div>
             <div class="form-field"><label for="telefono-titular">Teléfono del titular</label><input id="telefono-titular" type="tel"></div>
             <div class="form-field"><label for="email-titular">Correo del titular</label><input id="email-titular" type="email"></div>
-            <div class="form-field"><label for="fecha-firma-cheques">Fecha de firma</label><input id="fecha-firma-cheques" type="date" readonly></div>
           </div>
           <h3>Cheques</h3>
           <div id="cheques-list"></div>
@@ -258,6 +257,7 @@
 
       <div class="actions">
         <button type="submit" class="btn btn-primary" id="save-button" disabled>Guardar datos</button>
+        <button type="button" class="btn" id="generate-pdf-button">Guardar y generar documentos PDF</button>
         <button type="button" class="btn" id="reset-button">Limpiar para nueva matrícula</button>
       </div>
     </form>
@@ -901,7 +901,6 @@
       $('#cheques-list').replaceChildren();
       addRepeatRow('cheques-list');
       ['banco', 'cuenta-corriente', 'titular', 'rut-titular', 'telefono-titular', 'email-titular', 'total-cheques', 'monto-total'].forEach((id) => setInput(`#${id}`, ''));
-      setInput('#fecha-firma-cheques', todayLocalDate());
       comprobanteActual = null;
       updatePersonReferences();
       updateGuardianStudentLinks();
@@ -989,7 +988,6 @@
           if (!studentValue(card, 'contrato-firma')) studentField(card, 'contrato-firma').value = todayLocalDate();
           if (!studentValue(card, 'fecha-firma-salud')) studentField(card, 'fecha-firma-salud').value = todayLocalDate();
         });
-        if (!value('#fecha-firma-cheques')) setInput('#fecha-firma-cheques', todayLocalDate());
         copyFirstStudentFamily();
         updatePersonReferences();
         $('#select-matricula').value = draft.matricula_id || '';
@@ -1418,7 +1416,6 @@
         setInput('#rut-titular', comprobante.rut_titular_cuenta);
         setInput('#telefono-titular', comprobante.telefono_titular_cuenta);
         setInput('#email-titular', comprobante.email_titular_cuenta);
-        setDate('#fecha-firma-cheques', comprobante.fecha_firma || todayLocalDate());
         setInput('#total-cheques', comprobante.total_cheques);
         setInput('#monto-total', comprobante.monto_total);
       }
@@ -1471,12 +1468,13 @@
       });
     }
 
-    async function saveForm(event) {
-      event.preventDefault();
+    async function saveForm(event, { generatePdf = false } = {}) {
+      event?.preventDefault();
       clearTimeout(draftTimer);
       const savingRevision = changeRevision;
-      showStatus('Guardando matrícula...');
+      showStatus(generatePdf ? 'Guardando matrícula y preparando documentos...' : 'Guardando matrícula...');
       $('#save-button').disabled = true;
+      $('#generate-pdf-button').disabled = true;
       try {
         await saveDraftNow();
         const students = studentCards();
@@ -1484,6 +1482,9 @@
           card.dataset.personId || card.querySelector('[data-person="nombre_completo"]').value.trim()
         );
         if (!students.length) throw new Error('Agregue al menos un estudiante.');
+        if (generatePdf && students.length > 4) {
+          throw new Error('Las plantillas del contrato admiten hasta 4 estudiantes por documento.');
+        }
         for (const role of ['segundo_progenitor', 'apoderado_suplente', 'comprobante_apoderado', 'salud_firmante', 'cheque_firmante']) {
           if (parents.filter((card) => card.querySelector(`[data-role="${role}"]`).checked).length > 1) {
             throw new Error(`Seleccione solo una persona para el rol "${role.replaceAll('_', ' ')}".`);
@@ -1590,7 +1591,6 @@
           email_titular_cuenta: optionalValue('#email-titular'),
           cheques: chequeRows,
           id_persona_firmante: personIdForRole('cheque_firmante', savedPeople),
-          fecha_firma: dateValue('#fecha-firma-cheques'),
         };
         const comprobante = comprobanteActual
           ? await send('PUT', `/api/info_matricula/comprobantes_cheques/${encodeURIComponent(comprobanteActual._id)}`, chequeData)
@@ -1606,15 +1606,41 @@
         if (changeRevision === savingRevision) {
           await saveDraftNow();
           $('#save-button').disabled = true;
-          showStatus('Matrícula guardada correctamente.', 'success');
+          showStatus(generatePdf ? 'Matrícula guardada. Generando documentos PDF...' : 'Matrícula guardada correctamente.', 'success');
         } else {
           await saveDraftNow();
           showStatus('Matrícula guardada. También hay cambios nuevos en el borrador.', 'success');
         }
+        if (generatePdf) {
+          const response = await fetch(apiPath('/api/info_matricula/generar_pdf'), {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'x-api-key': apiKey },
+            body: JSON.stringify({
+              id_organizacion: organizationInput.value.trim(),
+              id_matriculas: savedRecords.map(({ matricula }) => String(matricula._id)),
+            }),
+          });
+          if (!response.ok) {
+            const error = await response.json().catch(() => ({}));
+            throw new Error(error.error || `Error HTTP ${response.status}`);
+          }
+          const pdf = await response.blob();
+          const url = URL.createObjectURL(pdf);
+          const link = document.createElement('a');
+          link.href = url;
+          link.download = 'documentos-matricula-2027.pdf';
+          link.click();
+          URL.revokeObjectURL(url);
+          showStatus('Documentos PDF generados correctamente.', 'success');
+        }
+        return true;
       } catch (error) {
         console.error('[form_matricula] Error al guardar:', error);
-        showStatus(`No fue posible guardar los datos: ${error.message}`, 'error');
+        showStatus(`No fue posible ${generatePdf ? 'generar los documentos' : 'guardar los datos'}: ${error.message}`, 'error');
         $('#save-button').disabled = false;
+        return false;
+      } finally {
+        $('#generate-pdf-button').disabled = false;
       }
     }
 
@@ -1728,6 +1754,7 @@
       }
     });
     $('#matricula-form').addEventListener('submit', saveForm);
+    $('#generate-pdf-button').addEventListener('click', () => saveForm(null, { generatePdf: true }));
     window.addEventListener('pagehide', () => {
       if (!changeRevision) return;
       clearTimeout(draftTimer);

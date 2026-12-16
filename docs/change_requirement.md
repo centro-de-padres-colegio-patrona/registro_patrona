@@ -315,3 +315,12 @@ que se hayan editado manualmente.
 
 - generacion de Documentos en PDF:
     - Tomar los documentos en pdf desde assets/docs_matricula/* , completar con la informacion. Tener en cuenta que 'FICHA-DE-MATRICULA-2027-La-Florida.pdf' y 'Ficha-de-Salud-2027-La-Florida.pdf' son documentos por cada estudiante
+
+## Solución
+
+Se eliminó la fecha de firma del comprobante de cheques y se agregó un botón para guardar los datos y descargar los documentos completados en un PDF consolidado. El contrato y los comprobantes se generan una vez; la ficha de matrícula y la ficha de salud se generan para cada estudiante. Ver `docs/f012_generacion_documentos_pdf.md`.
+
+## Checklist
+
+Implementation Status: Implemented (branch F012)
+Manual Test Status: Pending

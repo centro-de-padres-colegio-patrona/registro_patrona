@@ -2,6 +2,7 @@ const express = require('express');
 const router = express.Router();
 const db_support = require('./db_support');
 const apiKeyAuth = require('./apiKeyAuth');
+const { generateEnrollmentPdf } = require('./generar_documentos_matricula');
 
 const recursos = {
     matriculas: db_support.matriculasDB,
@@ -32,6 +33,98 @@ function requireOrganization(id_organizacion, res) {
     }
     return true;
 }
+
+router.post('/info_matricula/generar_pdf', apiKeyAuth, async (req, res) => {
+    const tag = '[POST /api/info_matricula/generar_pdf]';
+    try {
+        const { id_organizacion, id_matriculas } = req.body;
+        if (!requireOrganization(id_organizacion, res)) return;
+        if (!Array.isArray(id_matriculas) || id_matriculas.length === 0 || id_matriculas.length > 4) {
+            return res.status(400).json({ error: 'Las plantillas del contrato admiten hasta 4 estudiantes por documento.' });
+        }
+
+        const ids = [...new Set(id_matriculas.map(String))];
+        if (ids.length !== id_matriculas.length || ids.some((id) => !/^[a-f\d]{24}$/i.test(id))) {
+            return res.status(400).json({ error: 'La lista de matrículas contiene identificadores inválidos o repetidos.' });
+        }
+
+        const matriculas = await db_support.matriculasDB.find({
+            _id: { $in: ids },
+            id_organizacion,
+        }).lean();
+        if (matriculas.length !== ids.length) {
+            return res.status(404).json({ error: 'Una o más matrículas no existen en esta organización.' });
+        }
+
+        const fichas = await db_support.fichasSaludDB.find({
+            id_matricula: { $in: ids },
+            id_organizacion,
+        }).lean();
+        const fichasByMatricula = new Map(fichas.map((ficha) => [String(ficha.id_matricula), ficha]));
+        const personIds = [...new Set(matriculas.flatMap((matricula) => [
+            matricula.id_estudiante,
+            matricula.id_responsable_legal,
+            matricula.id_segundo_progenitor,
+            matricula.id_apoderado_suplente,
+            matricula.comprobante_matricula?.id_apoderado,
+            fichasByMatricula.get(String(matricula._id))?.id_apoderado_firmante,
+        ]).filter(Boolean).map(String))];
+        const people = await db_support.personasDB.find({
+            _id: { $in: personIds },
+            id_organizacion,
+        }).lean();
+        const peopleById = new Map(people.map((person) => [String(person._id), person]));
+        const matriculasById = new Map(matriculas.map((matricula) => [String(matricula._id), matricula]));
+        const records = [];
+        for (const id of ids) {
+            const matricula = matriculasById.get(id);
+            const student = peopleById.get(String(matricula.id_estudiante));
+            const guardian = peopleById.get(String(matricula.id_responsable_legal)) ||
+                peopleById.get(String(matricula.comprobante_matricula?.id_apoderado));
+            if (!student || !guardian) {
+                return res.status(400).json({
+                    error: `Faltan datos personales del estudiante o responsable para la matrícula ${matricula._id}.`,
+                });
+            }
+            const ficha = fichasByMatricula.get(id);
+            if (!ficha) {
+                return res.status(400).json({ error: `No se encontró la ficha de salud de ${student.nombre_completo}.` });
+            }
+            const signer = ficha.id_apoderado_firmante
+                ? peopleById.get(String(ficha.id_apoderado_firmante))
+                : guardian;
+            records.push({
+                student,
+                matricula,
+                ficha,
+                guardian,
+                receiptGuardian: peopleById.get(String(matricula.comprobante_matricula?.id_apoderado)) || guardian,
+                secondGuardian: peopleById.get(String(matricula.id_segundo_progenitor)),
+                alternateGuardian: peopleById.get(String(matricula.id_apoderado_suplente)),
+                signer: signer || guardian,
+            });
+        }
+
+        const cheque = await db_support.comprobantesChequesDB.findOne({
+            id_organizacion,
+            id_matriculas: { $in: ids },
+        }).lean();
+        if (!cheque) {
+            return res.status(400).json({ error: 'No se encontró el comprobante de cheques de estas matrículas.' });
+        }
+
+        const buffer = await generateEnrollmentPdf({ records, cheque });
+        res.set({
+            'Content-Type': 'application/pdf',
+            'Content-Disposition': 'attachment; filename="documentos-matricula-2027.pdf"',
+            'Content-Length': buffer.length,
+        });
+        return res.send(buffer);
+    } catch (error) {
+        console.error(`${tag} Error:`, error);
+        return handleError(res, tag, error);
+    }
+});
 
 router.get('/info_matricula/:recurso', apiKeyAuth, async (req, res) => {
     const tag = '[GET /api/info_matricula/:recurso]';

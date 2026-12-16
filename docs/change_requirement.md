@@ -301,3 +301,17 @@ los cambios posteriores en esos datos también se reflejan en el comprobante. Lo
 siguen siendo editables, y los datos bancarios y los comprobantes históricos se conservan.
 Al quitar o eliminar al firmante se limpian sus datos copiados, sin borrar los valores
 que se hayan editado manualmente.
+
+
+# F012:
+
+## Desription:
+
+- En views/form_matricula:
+    - Seccion 'Comprobante de cheques'
+        - Eliminar 'Fecha de firma'
+
+    - Agregar boton para generar documentos en PDF
+
+- generacion de Documentos en PDF:
+    - Tomar los documentos en pdf desde assets/docs_matricula/* , completar con la informacion. Tener en cuenta que 'FICHA-DE-MATRICULA-2027-La-Florida.pdf' y 'Ficha-de-Salud-2027-La-Florida.pdf' son documentos por cada estudiante

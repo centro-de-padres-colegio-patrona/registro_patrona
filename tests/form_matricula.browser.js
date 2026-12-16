@@ -4,6 +4,7 @@ const assert = (condition, message) => {
 
 const requests = [];
 let nextId = 0;
+let storedCheques = [];
 const storedHealth = {
   _id: 'ficha-1',
   fecha_firma: '2026-10-03T00:00:00.000Z',
@@ -51,7 +52,7 @@ window.fetch = async (url, options = {}) => {
   ];
   else if (path === '/api/info_matricula/matriculas') result = [storedMatricula];
   else if (path === '/api/info_matricula/fichas_salud') result = [storedHealth];
-  else if (path === '/api/info_matricula/comprobantes_cheques') result = [];
+  else if (path === '/api/info_matricula/comprobantes_cheques') result = storedCheques;
   else throw new Error(`Solicitud inesperada: ${method} ${path}`);
   return { ok: true, json: async () => result };
 };
@@ -414,6 +415,101 @@ window.addEventListener('load', async () => {
       normalizePersonName(request.body.nombre_completo) === 'angela perez');
     assert(savedSibling?.body.domicilio.calle === 'Nueva calle compartida',
       'El domicilio compartido debe guardarse con los datos del estudiante coincidente');
+
+    resetStudents();
+    studentCards()[0].querySelector('[data-person="nombre_completo"]').value = 'Estudiante prueba cheques';
+    const [firstSigner, secondSigner] = document.querySelectorAll('.person-card');
+    const fillSigner = (card, data) => Object.entries(data).forEach(([field, fieldValue]) => {
+      card.querySelector(`[data-person="${field}"]`).value = fieldValue;
+    });
+    const firstSignerData = { nombre_completo: 'Primera persona', rut: '11-1', telefono: '111', email: 'primera@example.com' };
+    const secondSignerData = { nombre_completo: 'Segunda persona', rut: '22-2', telefono: '222', email: 'segunda@example.com' };
+    fillSigner(firstSigner, firstSignerData);
+    fillSigner(secondSigner, secondSignerData);
+    document.querySelector('#banco').value = 'Banco prueba';
+    document.querySelector('#cuenta-corriente').value = '123';
+    const toggleSigner = (card, checked) => {
+      const checkbox = card.querySelector('[data-role="cheque_firmante"]');
+      checkbox.checked = checked;
+      checkbox.dispatchEvent(new Event('change', { bubbles: true }));
+    };
+    const chequeDetails = () => ['titular', 'rut-titular', 'telefono-titular', 'email-titular']
+      .map((id) => document.getElementById(id).value);
+    toggleSigner(firstSigner, true);
+    assert(chequeDetails().join('|') === Object.values(firstSignerData).join('|'),
+      'Al seleccionar el firmante deben copiarse nombre, RUT, teléfono y correo');
+    const signerPhone = firstSigner.querySelector('[data-person="telefono"]');
+    signerPhone.value = '';
+    signerPhone.dispatchEvent(new Event('input', { bubbles: true }));
+    assert(!document.querySelector('#telefono-titular').value, 'Debe reflejarse la eliminación de un dato del firmante');
+    document.querySelector('#email-titular').value = 'manual@example.com';
+    toggleSigner(firstSigner, false);
+    assert(chequeDetails().join('|') === '|||manual@example.com',
+      'Al quitar al firmante deben limpiarse sus datos copiados y conservarse las ediciones manuales');
+    toggleSigner(secondSigner, true);
+    assert(chequeDetails().join('|') === Object.values(secondSignerData).join('|'),
+      'Al elegir otra persona deben copiarse sus datos');
+    assert(document.querySelector('#banco').value === 'Banco prueba' &&
+      document.querySelector('#cuenta-corriente').value === '123', 'No deben modificarse los datos bancarios');
+    secondSigner.querySelector('[data-person="nombre_completo"]').value = 'Nombre actualizado';
+    secondSigner.querySelector('[data-person="nombre_completo"]').dispatchEvent(new Event('input', { bubbles: true }));
+    assert(document.querySelector('#titular').value === 'Nombre actualizado', 'Los cambios del firmante deben reflejarse');
+    document.querySelector('#email-titular').value = 'personalizado@example.com';
+    const chequeDraft = serializeDraft();
+    await restoreDraft(chequeDraft);
+    assert(document.querySelector('#titular').value === 'Nombre actualizado' &&
+      document.querySelector('#email-titular').value === 'personalizado@example.com' &&
+      document.querySelector('#banco').value === 'Banco prueba',
+    'El borrador debe conservar los datos autocompletados y las ediciones manuales');
+    const chequeRequestCount = requests.length;
+    await saveForm({ preventDefault() {} });
+    const savedCheque = requests.slice(chequeRequestCount).find((request) =>
+      request.path === '/api/info_matricula/comprobantes_cheques' && request.method === 'POST');
+    assert(savedCheque?.body.nombre_titular_cuenta === 'Nombre actualizado' &&
+      savedCheque.body.rut_titular_cuenta === '22-2' &&
+      savedCheque.body.telefono_titular_cuenta === '222' &&
+      savedCheque.body.email_titular_cuenta === 'personalizado@example.com' &&
+      savedCheque.body.id_persona_firmante,
+    'El comprobante debe guardar los datos visibles y la persona firmante');
+    const restoredSigner = chequeSigner();
+    restoredSigner.querySelector('.remove-card').click();
+    assert(!document.querySelector('#titular').value && document.querySelector('#email-titular').value === 'personalizado@example.com',
+      'Al eliminar al firmante deben limpiarse sus datos copiados sin borrar ediciones manuales');
+
+    resetStudents();
+    const householdSigner = document.querySelector('.person-card');
+    const householdRow = studentField(studentCards()[0], 'convivientes-list').querySelector('.repeat-card');
+    const householdName = householdRow.querySelector('[data-conviviente="nombre_completo"]');
+    const householdRelation = householdRow.querySelector('[data-conviviente="tipo_relacion"]');
+    householdName.value = 'Nombre conviviente';
+    householdRelation.value = 'madre';
+    const householdType = householdSigner.querySelector('[data-person="tipo_persona"]');
+    householdType.value = 'madre';
+    householdType.dispatchEvent(new Event('change', { bubbles: true }));
+    toggleSigner(householdSigner, true);
+    householdName.value = 'Nombre conviviente actualizado';
+    householdName.dispatchEvent(new Event('input', { bubbles: true }));
+    assert(document.querySelector('#titular').value === 'Nombre conviviente actualizado',
+      'El nombre autocompletado desde convivientes debe actualizar también al titular');
+    householdType.value = 'padre';
+    householdType.dispatchEvent(new Event('change', { bubbles: true }));
+    assert(!document.querySelector('#titular').value, 'Debe reflejarse la pérdida de coincidencia del conviviente');
+
+    storedCheques = [{
+      _id: 'cheque-historico', id_matriculas: ['matricula-1'], id_persona_firmante: 'adult-1',
+      nombre_titular_cuenta: 'Titular histórico', rut_titular_cuenta: '99-9',
+      telefono_titular_cuenta: '999', email_titular_cuenta: 'historico@example.com',
+    }];
+    await loadMatricula('matricula-1');
+    assert(chequeSigner()?.dataset.personId === 'adult-1' &&
+      chequeDetails().join('|') === 'Titular histórico|99-9|999|historico@example.com',
+    'Al cargar un comprobante deben conservarse sus datos históricos');
+    await restoreDraft(serializeDraft());
+    assert(chequeSigner()?.dataset.personId === 'adult-1' &&
+      chequeDetails().join('|') === 'Titular histórico|99-9|999|historico@example.com',
+    'Al restaurar el borrador de una matrícula deben conservarse los datos históricos del comprobante');
+    storedCheques = [];
+
     const fetchBeforeUnauthorizedTest = window.fetch;
     window.fetch = async () => ({
       ok: false,

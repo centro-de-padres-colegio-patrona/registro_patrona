@@ -157,7 +157,7 @@
         <div class="form-card">
           <h3>Contrato y declaraciones</h3>
           <div class="form-row" style="margin-top:14px">
-            <div class="form-field"><label for="contrato-firma">Fecha de firma del contrato</label><input id="contrato-firma" type="date" readonly></div>
+            <input id="contrato-firma" type="hidden">
             <div class="form-field"><label for="contrato-inicio">Inicio de vigencia</label><input id="contrato-inicio" type="date"></div>
             <div class="form-field"><label for="contrato-termino">Término de vigencia</label><input id="contrato-termino" type="date"></div>
           </div>
@@ -170,7 +170,7 @@
           </div>
           <h3 style="margin-top:20px">Comprobante de matrícula</h3>
           <div class="form-row" style="margin-top:12px">
-            <div class="form-field"><label for="comprobante-fecha">Fecha de entrega</label><input id="comprobante-fecha" type="date"></div>
+            <input id="comprobante-fecha" type="hidden">
             <div class="form-field"><label for="comprobante-folio">Folio</label><input id="comprobante-folio"></div>
           </div>
         </div>
@@ -217,7 +217,7 @@
           </div>
           <div class="form-row" style="margin-top:14px">
             <div class="form-field"><label>RUT del apoderado firmante</label><output data-health-signer-rut>No seleccionado</output></div>
-            <div class="form-field"><label for="fecha-firma-salud">Fecha de firma</label><input id="fecha-firma-salud" type="date" readonly></div>
+            <input id="fecha-firma-salud" type="hidden">
           </div>
         </div>
           </div>
@@ -267,7 +267,6 @@
     <fieldset class="person-card">
       <div class="card-heading"><h3></h3><button type="button" class="btn btn-danger remove-card">Eliminar</button></div>
       <div class="form-row">
-        <div class="form-field"><label>Persona existente (opcional)</label><select class="existing-person"><option value="">Crear persona nueva</option></select></div>
         <div class="form-field"><label>Nombre completo</label><input data-person="nombre_completo" required></div>
         <div class="form-field"><label>Tipo de persona</label><select data-person="tipo_persona" required><option value="madre">Madre</option><option value="padre">Padre</option><option value="tutor_legal">Tutor Legal</option><option value="apoderado">Apoderado</option></select></div>
         <div class="form-field"><label>RUT</label><input data-person="rut"></div>
@@ -797,6 +796,22 @@
       if (!items.length) addRepeatRow(listId);
     }
 
+    function copyFirstStudentFamily(target = null) {
+      const [first, ...others] = studentCards();
+      if (!first || !others.length) return;
+      const names = new Set(collectList(studentField(first, 'convivientes-list').id, 'conviviente')
+        .map((person) => normalizePersonName(person.nombre_completo)));
+      const lists = [['convivientes-list', 'conviviente'], ['contactos-list', 'contacto']];
+      const snapshots = lists.map(([id, prefix]) => serializeRepeatList(studentField(first, id).id, prefix));
+      others.forEach((card) => {
+        const name = normalizePersonName(card.querySelector('[data-person="nombre_completo"]').value);
+        if ((target && target !== card) || !name || !names.has(name)) return;
+        lists.forEach(([id, prefix], index) => {
+          restoreRepeatList(studentField(card, id).id, prefix, snapshots[index]);
+        });
+      });
+    }
+
     function resetStudents() {
       const cards = studentCards();
       const first = cards[0];
@@ -956,32 +971,6 @@
         const checkbox = card.querySelector(`[data-role="${role}"]`);
         if (checkbox) checkbox.checked = true;
       }
-      const existing = card.querySelector('.existing-person');
-      existing.dataset.selectedId = person._id || '';
-      existing.addEventListener('change', () => {
-        existing.dataset.selectedId = existing.value;
-        const selected = personas.find((item) => item._id === existing.value);
-        const currentRoles = $$('.person-card [data-role]:checked').filter((input) => input.closest('.person-card') === card).map((input) => input.dataset.role);
-        const currentRelations = collectRelations(card);
-        const nextPerson = selected || {};
-        card.dataset.personId = selected?._id || '';
-        for (const field of ['nombre_completo', 'tipo_persona', 'rut', 'email', 'fecha_nacimiento', 'telefono', 'profesion_actividad', 'lugar_trabajo', 'telefono_trabajo']) {
-          const input = card.querySelector(`[data-person="${field}"]`);
-          input.value = field === 'fecha_nacimiento' && nextPerson[field] ? String(nextPerson[field]).slice(0, 10) : (nextPerson[field] || '');
-        }
-        for (const field of ['calle', 'numero', 'casa', 'departamento', 'comuna']) {
-          card.querySelector(`[data-person="domicilio.${field}"]`).value = nextPerson.domicilio?.[field] || '';
-        }
-        const nextType = card.querySelector('[data-person="tipo_persona"]');
-        nextType.value = allowedTypes.includes(nextPerson.tipo_persona)
-          ? nextPerson.tipo_persona
-          : defaultTypes[$$('.person-card').indexOf(card)] || 'apoderado';
-        const relations = card.querySelector('.relations-list');
-        relations.replaceChildren();
-        (selected?.relaciones || currentRelations).forEach((relation) => addRelation(relations, relation));
-        currentRoles.forEach((role) => { card.querySelector(`[data-role="${role}"]`).checked = true; });
-        updatePersonReferences();
-      });
       card.querySelector('.add-relation').addEventListener('click', () => addRelation(card.querySelector('.relations-list')));
       card.querySelector('.remove-card').addEventListener('click', () => {
         card.remove();
@@ -1060,14 +1049,6 @@
     }
 
     function updatePersonReferences() {
-      $$('.existing-person').forEach((select) => {
-        const card = select.closest('.person-card');
-        const selectedId = select.value || select.dataset.selectedId || card.dataset.personId;
-        select.replaceChildren(new Option('Crear persona nueva', ''));
-        personas.forEach((person) => select.add(new Option(`${person.nombre_completo} (${person.tipo_persona})`, person._id)));
-        select.value = personas.some((person) => person._id === selectedId) ? selectedId : '';
-        select.dataset.selectedId = select.value;
-      });
       updateHealthSignerRut();
     }
 
@@ -1294,11 +1275,12 @@
       set('edad', record?.edad_al_31_03);
       set('colegio-procedencia', record?.colegio_procedencia);
       set('diagnostico', record?.diagnostico_relevante);
-      set('contrato-firma', record?.contrato?.fecha_firma || todayLocalDate());
+      set('contrato-firma', record?.contrato?.fecha_firma ? String(record.contrato.fecha_firma).slice(0, 10) : todayLocalDate());
       set('contrato-inicio', record?.contrato?.fecha_inicio_vigencia);
       set('contrato-termino', record?.contrato?.fecha_termino_vigencia);
       checkboxValues(card, '[data-field]', record?.declaraciones || {});
-      set('comprobante-fecha', record?.comprobante_matricula?.fecha_entrega);
+      set('comprobante-fecha', record?.comprobante_matricula?.fecha_entrega
+        ? String(record.comprobante_matricula.fecha_entrega).slice(0, 10) : '');
       set('comprobante-folio', record?.comprobante_matricula?.folio);
       for (const [list, key] of [['convivientes-list', 'personas_con_quien_vive'], ['contactos-list', 'contactos_emergencia']]) {
         const listElement = studentField(card, list);
@@ -1414,8 +1396,6 @@
             : await send('POST', '/api/personas', data);
           savedPeople.set(card.dataset.key, saved);
           card.dataset.personId = saved._id;
-          const existing = card.querySelector('.existing-person');
-          if (existing) existing.value = saved._id;
         }
         const savedRecords = [];
         for (const card of students) {
@@ -1500,10 +1480,6 @@
           : await send('POST', '/api/info_matricula/comprobantes_cheques', chequeData);
 
         comprobanteActual = comprobante;
-        parents.forEach((card) => {
-          const saved = savedPeople.get(card.dataset.key);
-          if (saved) card.querySelector('.existing-person').dataset.selectedId = saved._id;
-        });
         personas = await request(apiPath('/api/personas'));
         matriculas = await request(apiPath('/api/info_matricula/matriculas'));
         populateMatriculaOptions();
@@ -1583,17 +1559,34 @@
       scheduleDraftSave();
     });
     $('#matricula-form').addEventListener('input', (event) => {
-      if (event.target.matches('.student-card [data-person="nombre_completo"]')) updateGuardianStudentLinks();
+      const card = event.target.closest('.student-card');
+      if (event.target.matches('.student-card [data-person="nombre_completo"]')) {
+        updateGuardianStudentLinks();
+        copyFirstStudentFamily(card === studentCards()[0] ? null : card);
+      } else if (card === studentCards()[0] && event.target.closest('[data-student-field="convivientes-list"], [data-student-field="contactos-list"]')) {
+        copyFirstStudentFamily();
+      }
       if (event.target.matches('.person-card [data-person="rut"]')) updateHealthSignerRut();
       scheduleDraftSave();
     });
     $('#matricula-form').addEventListener('change', (event) => {
       if (event.target.matches('.person-card [data-role="salud_firmante"]')) updateHealthSignerRut();
+      if (event.target.closest('.student-card') === studentCards()[0] &&
+          event.target.closest('[data-student-field="convivientes-list"], [data-student-field="contactos-list"]')) {
+        copyFirstStudentFamily();
+      }
       scheduleDraftSave();
     });
     $('#matricula-form').addEventListener('click', (event) => {
       const addRepeat = event.target.closest('.add-repeat');
       if (addRepeat) addRepeatRow(addRepeat.dataset.list);
+      const source = studentCards()[0];
+      const path = event.composedPath();
+      if ((addRepeat || event.target.closest('.remove-card')) && source && path.includes(source) && path.some((element) =>
+        element.dataset?.studentList === 'convivientes-list' || element.dataset?.studentList === 'contactos-list' ||
+        element.dataset?.studentField === 'convivientes-list' || element.dataset?.studentField === 'contactos-list')) {
+        copyFirstStudentFamily();
+      }
       if (event.target.closest('#add-persona, #add-student, .add-repeat, .add-relation, .remove-card, .remove-student')) {
         scheduleDraftSave();
       }

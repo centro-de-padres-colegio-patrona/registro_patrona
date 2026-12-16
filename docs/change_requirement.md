@@ -228,3 +228,9 @@ Las fechas retiradas de la pantalla se conservan al editar registros y borradore
 Implementation Status: Implemented (branch F008)
 Manual Test Status: Pending
     
+
+# B008-01
+
+# Descripcion:
+
+- En views/form_matricula: La reutilizacion de 'Personas con quien vive' no se esta realizando en el segundo estudiante. Corregir. Utilizar de prueba el estudiante de 'Nombre Completo' 'Cristóbal Nicolás Herrera Messina' y la segunda estudiante de 'Nombre Completo' 'Florencia Isidora Herrera Messina'

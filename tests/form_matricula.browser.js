@@ -6,6 +6,7 @@ const requests = [];
 let nextId = 0;
 const storedHealth = {
   _id: 'ficha-1',
+  fecha_firma: '2026-10-03T00:00:00.000Z',
   condiciones_medicas: { alergias: { presenta: true, detalle: 'Polen' } },
   seguro_salud_privado: true,
   certifica_aptitud_educacion_fisica: true,
@@ -13,8 +14,11 @@ const storedHealth = {
 };
 const storedMatricula = {
   _id: 'matricula-1', id_estudiante: 'student-1', anio_escolar: 2027, curso: '1A',
+  id_responsable_legal: 'adult-1',
   personas_con_quien_vive: [{ nombre_completo: 'Persona anterior', tipo_relacion: 'Tía' }],
   contactos_emergencia: [{ nombre_completo: 'Contacto anterior', prioridad: 1, relacion: 'madre' }],
+  contrato: { fecha_firma: '2026-10-01T00:00:00.000Z' },
+  comprobante_matricula: { fecha_entrega: '2026-10-02T00:00:00.000Z' },
 };
 
 window.fetch = async (url, options = {}) => {
@@ -43,6 +47,7 @@ window.fetch = async (url, options = {}) => {
       domicilio: { calle: 'Los Álamos', numero: '123', casa: 'B', departamento: '4', comuna: 'La Florida' },
       relaciones: [{ nombre_completo: 'María Pérez', tipo_relacion: 'madre', es_apoderado: true }],
     },
+    { _id: 'adult-1', nombre_completo: 'Adulto existente', tipo_persona: 'apoderado' },
   ];
   else if (path === '/api/info_matricula/matriculas') result = [storedMatricula];
   else if (path === '/api/info_matricula/fichas_salud') result = [storedHealth];
@@ -65,6 +70,7 @@ window.addEventListener('load', async () => {
     assert(personTypes.join('|') === 'madre|padre|tutor_legal|apoderado', 'Los tipos de persona no corresponden a los permitidos');
     assert(!document.querySelector('.person-reference'), 'No deben existir campos de persona vinculada');
     assert(!document.querySelector('.existing-student'), 'No debe mostrarse el selector de estudiante existente');
+    assert(!document.querySelector('.existing-person'), 'No deben mostrarse selectores de persona existente');
     const first = studentCards()[0];
     const course = studentField(first, 'curso');
     assert([...course.options].map((option) => option.value).join('|') ===
@@ -86,7 +92,8 @@ window.addEventListener('load', async () => {
     assert(studentField(first, 'contrato-firma').value === todayValue, 'La firma del contrato debe usar la fecha de emisión');
     assert(studentField(first, 'fecha-firma-salud').value === todayValue, 'La firma de salud debe usar la fecha de emisión');
     assert(document.querySelector('#fecha-firma-cheques').value === todayValue, 'La firma de cheques debe usar la fecha de emisión');
-    assert(studentField(first, 'contrato-firma').readOnly && studentField(first, 'fecha-firma-salud').readOnly, 'Las fechas de emisión no deben editarse manualmente');
+    assert(['contrato-firma', 'comprobante-fecha', 'fecha-firma-salud'].every((id) =>
+      studentField(first, id).type === 'hidden'), 'Las fechas eliminadas no deben mostrarse');
     assert(first.querySelectorAll('[data-student-field="consentimiento-educacion-fisica-deportes"]').length === 1, 'Debe existir una sola autorización combinada por estudiante');
     first.querySelector('[data-person="nombre_completo"]').value = 'Estudiante uno';
     first.querySelector('[data-person="nombre_completo"]').dispatchEvent(new Event('input', { bubbles: true }));
@@ -172,6 +179,8 @@ window.addEventListener('load', async () => {
     ), 'La matrícula no debe guardar vínculos a personas');
     assert(matriculaSaves[0].body.declaraciones.acepta_reglamentos, 'No se guardó la declaración');
     assert(matriculaSaves[0].body.curso === '2MB', 'El curso y la sección deben guardarse juntos');
+    assert(matriculaSaves[0].body.contrato.fecha_firma === todayValue && healthSaves[0].body.fecha_firma === todayValue,
+      'Las fechas de emisión deben seguir guardándose');
     assert(matriculaSaves[1].body.contactos_emergencia[0].relacion === 'Tía', 'Debe guardarse la relación especificada');
     const chequeSave = requests.find((request) => request.path === '/api/info_matricula/comprobantes_cheques' && request.method === 'POST');
     assert(chequeSave.body.alumnos[0].curso === '2MB', 'El curso debe coincidir en el comprobante');
@@ -189,7 +198,20 @@ window.addEventListener('load', async () => {
     assert(studentField(loaded, 'alergia-detalle').value === 'Polen', 'No se cargó la ficha existente');
     assert(loaded.querySelector('[data-health="alergias.presenta"]').checked, 'No se cargó la alergia existente');
     assert(studentField(loaded, 'seguro-privado').checked, 'No se cargó el seguro existente');
+    assert(studentField(loaded, 'contrato-firma').value === '2026-10-01' &&
+      studentField(loaded, 'comprobante-fecha').value === '2026-10-02' &&
+      studentField(loaded, 'fecha-firma-salud').value === '2026-10-03', 'Deben conservarse las fechas históricas');
     assert(studentField(loaded, 'consentimiento-educacion-fisica-deportes').checked, 'No se combinaron las autorizaciones anteriores');
+    const beforeUpdate = requests.length;
+    await saveForm({ preventDefault() {} });
+    const updates = requests.slice(beforeUpdate);
+    const savedMatricula = updates.find((request) => request.path === '/api/info_matricula/matriculas/matricula-1' && request.method === 'PUT');
+    const savedHealth = updates.find((request) => request.path === '/api/info_matricula/fichas_salud/ficha-1' && request.method === 'PUT');
+    assert(updates.some((request) => request.path === '/api/personas/adult-1' && request.method === 'PUT'),
+      'El adulto cargado debe actualizarse sin selector');
+    assert(savedMatricula?.body.contrato.fecha_firma === '2026-10-01' &&
+      savedMatricula.body.comprobante_matricula.fecha_entrega === '2026-10-02' &&
+      savedHealth?.body.fecha_firma === '2026-10-03', 'Las fechas históricas deben conservarse al guardar');
     resetStudents();
     assert(!studentField(studentCards()[0], 'alergia-detalle').value, 'No se limpió la ficha');
     assert(!studentField(studentCards()[0], 'seguro-privado').checked, 'No se limpió el seguro');
@@ -214,6 +236,71 @@ window.addEventListener('load', async () => {
     assert(studentField(studentCards()[0], 'contrato-firma').value === todayValue, 'Los borradores antiguos deben completar la fecha del contrato');
     assert(studentField(studentCards()[0], 'fecha-firma-salud').value === todayValue, 'Los borradores antiguos deben completar la fecha de salud');
     assert(document.querySelector('#fecha-firma-cheques').value === todayValue, 'Los borradores antiguos deben completar la fecha de cheques');
+
+    resetStudents();
+    const source = studentCards()[0];
+    const sourceName = source.querySelector('[data-person="nombre_completo"]');
+    sourceName.value = 'Estudiante uno';
+    const siblingRow = studentField(source, 'convivientes-list').querySelector('.repeat-card');
+    siblingRow.querySelector('[data-conviviente="nombre_completo"]').value = 'Ángela Pérez';
+    const sourceRelation = siblingRow.querySelector('[data-conviviente="tipo_relacion"]');
+    sourceRelation.value = 'hermano';
+    const sourceContact = studentField(source, 'contactos-list').querySelector('.repeat-card');
+    sourceContact.querySelector('[data-contacto="nombre_completo"]').value = 'Contacto familiar';
+    sourceContact.querySelector('[data-contacto="telefono"]').value = '12345';
+    const sourceContactRelation = sourceContact.querySelector('[data-contacto="relacion"]');
+    sourceContactRelation.value = 'otro';
+    sourceContactRelation.dispatchEvent(new Event('change', { bubbles: true }));
+    sourceContact.querySelector('.relation-other-input').value = 'Tía';
+    const sibling = addStudentCard();
+    const siblingName = sibling.querySelector('[data-person="nombre_completo"]');
+    siblingName.value = ' angela   perez ';
+    siblingName.dispatchEvent(new Event('input', { bubbles: true }));
+    const siblingContact = studentField(sibling, 'contactos-list').querySelector('.repeat-card');
+    assert(siblingContact.querySelector('[data-contacto="nombre_completo"]').value === 'Contacto familiar' &&
+      siblingContact.querySelector('[data-contacto="telefono"]').value === '12345' &&
+      siblingContact.querySelector('.relation-other-input').value === 'Tía', 'Deben copiarse todos los datos del contacto');
+    assert(studentField(sibling, 'convivientes-list').querySelector('[data-conviviente="tipo_relacion"]').value === 'hermano',
+      'Debe copiarse la lista de convivientes al reconocer al estudiante');
+    siblingContact.querySelector('[data-contacto="telefono"]').value = 'personalizado';
+    sourceContact.querySelector('[data-contacto="nombre_completo"]').click();
+    assert(siblingContact.querySelector('[data-contacto="telefono"]').value === 'personalizado',
+      'Un clic sin cambios no debe sobrescribir los datos del estudiante');
+    const unrelated = addStudentCard();
+    const unrelatedName = unrelated.querySelector('[data-person="nombre_completo"]');
+    unrelatedName.value = 'Otra persona';
+    const unrelatedContact = studentField(unrelated, 'contactos-list').querySelector('[data-contacto="nombre_completo"]');
+    unrelatedContact.value = 'Contacto independiente';
+    sourceContact.querySelector('[data-contacto="telefono"]').value = '67890';
+    sourceContact.querySelector('[data-contacto="telefono"]').dispatchEvent(new Event('input', { bubbles: true }));
+    assert(studentField(sibling, 'contactos-list').querySelector('[data-contacto="telefono"]').value === '67890',
+      'Los cambios en la primera lista deben repetirse');
+    assert(unrelatedContact.value === 'Contacto independiente', 'No deben cambiarse estudiantes sin coincidencia');
+    source.querySelector('[data-student-list="contactos-list"]').click();
+    assert(studentField(sibling, 'contactos-list').querySelectorAll('.repeat-card').length === 2, 'Debe copiarse un contacto agregado');
+    studentField(source, 'contactos-list').querySelectorAll('.remove-card')[1].click();
+    assert(studentField(sibling, 'contactos-list').querySelectorAll('.repeat-card').length === 1, 'Debe reflejarse la eliminación de un contacto');
+    source.querySelector('[data-student-list="convivientes-list"]').click();
+    const laterRow = studentField(source, 'convivientes-list').querySelectorAll('.repeat-card')[1];
+    const laterName = laterRow.querySelector('[data-conviviente="nombre_completo"]');
+    laterName.value = 'Otra persona';
+    laterName.dispatchEvent(new Event('input', { bubbles: true }));
+    assert(studentField(unrelated, 'contactos-list').querySelector('[data-contacto="telefono"]').value === '67890',
+      'Una coincidencia posterior debe copiar las listas al otro estudiante');
+    assert(studentField(sibling, 'convivientes-list').querySelectorAll('.repeat-card').length === 2,
+      'Las listas deben repetirse para todos los estudiantes coincidentes');
+    const familyDraft = serializeDraft();
+    await restoreDraft(familyDraft);
+    assert(studentField(studentCards()[1], 'contactos-list').querySelector('[data-contacto="telefono"]').value === '67890',
+      'Los datos copiados deben restaurarse desde el borrador');
+    const requestCount = requests.length;
+    await saveForm({ preventDefault() {} });
+    const copiedSaves = requests.slice(requestCount).filter((request) =>
+      request.path === '/api/info_matricula/matriculas' && request.method === 'POST');
+    assert(copiedSaves.length === 3 && copiedSaves.slice(1).every((request) =>
+      request.body.personas_con_quien_vive.length === 2 &&
+      request.body.contactos_emergencia[0].telefono === '67890' && request.body.contactos_emergencia[0].relacion === 'Tía'),
+    `Las listas copiadas deben guardarse para los estudiantes coincidentes: ${document.querySelector('#status').textContent}`);
     const fetchBeforeUnauthorizedTest = window.fetch;
     window.fetch = async () => ({
       ok: false,

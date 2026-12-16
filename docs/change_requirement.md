@@ -216,4 +216,15 @@ Manual Test Status: Pending
     - Eliminar en el form 'FECHA DE ENTREGA' y 'Fecha de firma del contrato' de la seccione 'Contrato y declaraciones', 'FECHA DE FIRMA' de la seccion 'FICHA DE SALUD'.
 
     - Eliminar todos los 'Persona existente' en la seccion 'Madre, Padre o Tutor Legal'
+
+## Solución
+
+Al coincidir el nombre de otro estudiante con un conviviente del primero, se copian sus listas de convivientes y contactos de emergencia; los cambios posteriores en las listas del primero vuelven a copiarlas para los estudiantes coincidentes. Los estudiantes sin coincidencia mantienen sus propios datos.
+
+Las fechas retiradas de la pantalla se conservan al editar registros y borradores anteriores; las fechas de firma nuevas siguen usando la fecha local. Los adultos cargados mantienen su identidad para actualizar sus registros, sin mostrar un selector de persona existente.
+
+## Checklist
+
+Implementation Status: Implemented (branch F008)
+Manual Test Status: Pending
     

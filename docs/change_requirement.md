@@ -243,3 +243,9 @@ Al restaurar un borrador, se vuelven a sincronizar las listas de convivientes y 
 
 Implementation Status: Implemented (branch B008-01)
 Manual Test Status: Pending
+
+# B008-02:
+
+# Descripcion:
+
+- En views/form_matricula: La reutilizacion de 'Personas con quien vive' se esta realizando en el segundo estudiante. Sin embargo, se copia toda la informacion del primer estudiante, sin considerar que debiera reemplazarse la aparicion del segundo estudiante en esta lista, por la del primer estudiante, y lo mismo para un tercer estudiante, un cuarto, etc.

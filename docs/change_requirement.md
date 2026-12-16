@@ -295,3 +295,9 @@ Manual Test Status: Pending
 
 - En views/form_matricula:
     - Seccion Comprobante de cheques: Si la opcion de 'Firmante de comprobante de cheques' de la seccion 'Madre, Padre o Tutor Legal', entonces los datos de esa persona deben ser autocompletados en la seccion 'Comprobante de cheques'
+
+Al seleccionar al firmante se completan el nombre, RUT, teléfono y correo del titular;
+los cambios posteriores en esos datos también se reflejan en el comprobante. Los campos
+siguen siendo editables, y los datos bancarios y los comprobantes históricos se conservan.
+Al quitar o eliminar al firmante se limpian sus datos copiados, sin borrar los valores
+que se hayan editado manualmente.

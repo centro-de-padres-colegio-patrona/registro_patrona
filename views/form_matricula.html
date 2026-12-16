@@ -401,6 +401,32 @@
       'contactos-list': { templateId: 'contacto-template', prefix: 'contacto' },
       'cheques-list': { templateId: 'cheque-template', prefix: 'cheque' },
     };
+    const chequeSignerFields = {
+      nombre_completo: 'titular',
+      rut: 'rut-titular',
+      telefono: 'telefono-titular',
+      email: 'email-titular',
+    };
+
+    function chequeSigner() {
+      return $('.person-card [data-role="cheque_firmante"]:checked')?.closest('.person-card');
+    }
+
+    function copyChequeSigner(signer, field = null) {
+      if (!signer) return;
+      Object.entries(chequeSignerFields).forEach(([personField, targetId]) => {
+        if (!field || field === personField) {
+          $(`#${targetId}`).value = signer.querySelector(`[data-person="${personField}"]`).value;
+        }
+      });
+    }
+
+    function clearChequeSigner(signer) {
+      Object.entries(chequeSignerFields).forEach(([personField, targetId]) => {
+        const target = $(`#${targetId}`);
+        if (target.value === signer.querySelector(`[data-person="${personField}"]`).value) target.value = '';
+      });
+    }
 
     const relationOptions = [
       ['', 'Seleccione una relación'], ['madre', 'Madre'], ['padre', 'Padre'],
@@ -577,7 +603,14 @@
       });
       refreshStudentCardActions();
       const studentName = card.querySelector('[data-person="nombre_completo"]');
-      studentName?.addEventListener('input', () => detectAndCompleteStudent(card));
+      studentName?.addEventListener('input', () => {
+        const signer = chequeSigner();
+        const previousName = signer?.querySelector('[data-person="nombre_completo"]').value;
+        detectAndCompleteStudent(card);
+        if (signer && signer.querySelector('[data-person="nombre_completo"]').value !== previousName) {
+          copyChequeSigner(signer, 'nombre_completo');
+        }
+      });
       studentField(card, 'anio-escolar').value = '2027';
       if (record) populateMatricula(card, record, ficha, null);
       else {
@@ -887,6 +920,8 @@
         } else {
           resetStudents();
         }
+        const students = draft.students || [];
+        if (students.length) resetStudents();
         Object.entries(draft.fields || {}).forEach(([id, fieldValue]) => {
           const input = document.getElementById(id);
           if (input && id !== 'select-matricula' && !input.closest('.student-card')) {
@@ -900,9 +935,7 @@
             else field.value = fieldValue == null ? '' : fieldValue;
           }
         });
-        const students = draft.students || [];
         if (students.length) {
-          resetStudents();
           students.forEach((item, index) => {
             const card = index === 0 ? studentCards()[0] : addStudentCard();
             card.dataset.personId = item.id || '';
@@ -1006,14 +1039,20 @@
       }
       card.querySelector('.add-relation').addEventListener('click', () => addRelation(card.querySelector('.relations-list')));
       card.querySelector('.remove-card').addEventListener('click', () => {
+        const wasSigner = chequeSigner() === card;
         card.remove();
+        if (wasSigner) {
+          const nextSigner = chequeSigner();
+          if (nextSigner) copyChequeSigner(nextSigner);
+          else clearChequeSigner(card);
+        }
         refreshPersonCardLabels();
         updateGuardianStudentLinks();
         updatePersonReferences();
       });
       card.querySelector('[data-person="tipo_persona"]').addEventListener('change', () => {
         updateHealthSignerRut();
-        updateGuardianCohabitants(true);
+        updateGuardianCohabitants(true, true);
       });
       (person.relaciones || []).forEach((relation) => addRelation(card.querySelector('.relations-list'), relation));
       $('#personas-list').appendChild(card);
@@ -1084,12 +1123,12 @@
       })).filter((relation) => relation.nombre_completo);
     }
 
-    function updatePersonReferences() {
+    function updatePersonReferences(syncCheque = false) {
       updateHealthSignerRut();
-      updateGuardianCohabitants();
+      updateGuardianCohabitants(false, syncCheque);
     }
 
-    function updateGuardianCohabitants(force = false) {
+    function updateGuardianCohabitants(force = false, syncCheque = false) {
       const firstStudent = studentCards()[0];
       const addressFields = ['calle', 'numero', 'casa', 'departamento', 'comuna'];
       $$('.person-card').forEach((card) => {
@@ -1102,6 +1141,7 @@
           })
           : null;
         const name = card.querySelector('[data-person="nombre_completo"]');
+        const previousName = name.value;
         if (match) {
           const matchedName = match.querySelector('[data-conviviente="nombre_completo"]').value.trim();
           if (card.dataset.guardianAutoMatchedName &&
@@ -1123,6 +1163,9 @@
           delete card.dataset.guardianAutoMatchedName;
         }
         addressRow?.classList.toggle('hidden', Boolean(match));
+        if (syncCheque && previousName !== name.value && chequeSigner() === card) {
+          copyChequeSigner(card, 'nombre_completo');
+        }
       });
     }
 
@@ -1639,25 +1682,34 @@
         copyFirstStudentFamily(card === studentCards()[0] ? null : card);
       } else if (card === studentCards()[0] && event.target.matches('[data-person^="domicilio."]')) {
         copyFirstStudentAddress();
-        updatePersonReferences();
+        updatePersonReferences(true);
       } else if (card === studentCards()[0] && event.target.closest('[data-student-field="convivientes-list"], [data-student-field="contactos-list"]')) {
         copyFirstStudentFamily();
-        updatePersonReferences();
+        updatePersonReferences(true);
       }
       if (event.target.matches('.person-card [data-person="rut"]')) updateHealthSignerRut();
+      const personCard = event.target.closest('.person-card');
+      if (personCard && personCard === chequeSigner() && event.target.dataset.person in chequeSignerFields) {
+        copyChequeSigner(personCard, event.target.dataset.person);
+      }
       scheduleDraftSave();
     });
     $('#matricula-form').addEventListener('change', (event) => {
       if (event.target.matches('.person-card [data-role="salud_firmante"]')) updateHealthSignerRut();
+      if (event.target.matches('.person-card [data-role="cheque_firmante"]')) {
+        const signer = chequeSigner();
+        if (signer) copyChequeSigner(signer);
+        else clearChequeSigner(event.target.closest('.person-card'));
+      }
       if (event.target.closest('.student-card') === studentCards()[0] &&
           event.target.matches('[data-person^="domicilio."]')) {
         copyFirstStudentAddress();
-        updatePersonReferences();
+        updatePersonReferences(true);
       }
       if (event.target.closest('.student-card') === studentCards()[0] &&
           event.target.closest('[data-student-field="convivientes-list"], [data-student-field="contactos-list"]')) {
         copyFirstStudentFamily();
-        updatePersonReferences();
+        updatePersonReferences(true);
       }
       scheduleDraftSave();
     });

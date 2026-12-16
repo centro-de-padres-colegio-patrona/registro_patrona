@@ -66,6 +66,14 @@ window.addEventListener('load', async () => {
     assert(adultCards.length === 3, 'Deben mostrarse los tres adultos responsables');
     assert(adultCards.map((card) => card.querySelector('.card-heading h3').textContent).join('|') ===
       'Persona responsable del estudiante ante el colegio|Segundo progenitor|Apoderado', 'Los adultos deben estar identificados por su rol');
+    const guardianFields = [...adultCards[0].querySelector('.form-row').querySelectorAll('[data-person]')];
+    assert(guardianFields[0].dataset.person === 'tipo_persona' && guardianFields[1].dataset.person === 'nombre_completo',
+      'El tipo de persona debe aparecer antes del nombre completo');
+    const workAddressRows = adultCards[0].querySelectorAll('.form-row');
+    const workplaceRow = [...workAddressRows].find((row) => row.querySelector('[data-person="lugar_trabajo"]'));
+    const addressRow = adultCards[0].querySelector('.guardian-address-row');
+    assert(workplaceRow && addressRow && workplaceRow !== addressRow &&
+      addressRow.querySelector('[data-person="domicilio.calle"]'), 'El domicilio debe estar en una línea distinta de los datos laborales');
     const personTypes = [...adultCards[0].querySelector('[data-person="tipo_persona"]').options].map((option) => option.value);
     assert(personTypes.join('|') === 'madre|padre|tutor_legal|apoderado', 'Los tipos de persona no corresponden a los permitidos');
     assert(!document.querySelector('.person-reference'), 'No deben existir campos de persona vinculada');
@@ -85,6 +93,21 @@ window.addEventListener('load', async () => {
     const cohabitantNames = [...studentField(first, 'convivientes-list').querySelectorAll('.repeat-card')]
       .map((row) => row.querySelector('[data-conviviente="nombre_completo"]')?.value);
     assert(cohabitantNames.includes('María Pérez'), 'Debe completar las personas con quien vive');
+    const guardianType = adultCards[0].querySelector('[data-person="tipo_persona"]');
+    guardianType.value = 'madre';
+    guardianType.dispatchEvent(new Event('change', { bubbles: true }));
+    assert(adultCards[0].querySelector('[data-person="nombre_completo"]').value === 'María Pérez',
+      'Debe completar el nombre de la responsable que coincide con una conviviente');
+    assert(addressRow.classList.contains('hidden'), 'Debe ocultarse el domicilio de una responsable que coincide con una conviviente');
+    assert(adultCards[0].querySelector('[data-person="domicilio.calle"]').value === 'Los Álamos',
+      'El domicilio oculto debe conservar el domicilio compartido del estudiante');
+    guardianType.value = 'padre';
+    guardianType.dispatchEvent(new Event('change', { bubbles: true }));
+    assert(!addressRow.classList.contains('hidden') &&
+      !adultCards[0].querySelector('[data-person="nombre_completo"]').value,
+    'Debe mostrar el domicilio y limpiar el nombre autocompletado cuando ya no hay coincidencia');
+    guardianType.value = 'madre';
+    guardianType.dispatchEvent(new Event('change', { bubbles: true }));
     const today = new Date();
     const todayValue = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
     assert(first.contains(studentField(first, 'alergia-detalle')), 'La ficha de salud debe pertenecer al estudiante');
@@ -135,6 +158,8 @@ window.addEventListener('load', async () => {
     second.querySelector('[data-student-list="contactos-list"]').click();
     assert(studentField(second, 'contactos-list').querySelectorAll('.repeat-card').length === 2, 'No se agregó el contacto al estudiante correcto');
     assert(studentField(first, 'contactos-list').querySelectorAll('.repeat-card').length === 1, 'Se modificó el contacto de otro estudiante');
+    guardianType.value = 'apoderado';
+    guardianType.dispatchEvent(new Event('change', { bubbles: true }));
     const contact = studentField(second, 'contactos-list').querySelectorAll('.repeat-card')[1];
     contact.querySelector('[data-contacto="nombre_completo"]').value = 'Contacto familiar';
     const contactRelation = contact.querySelector('[data-contacto="relacion"]');

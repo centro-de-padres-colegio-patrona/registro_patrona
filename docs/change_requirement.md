@@ -275,3 +275,14 @@ Los estudiantes cuyo nombre aparece en la lista de convivientes del primero comp
 
 Implementation Status: Implemented (branch F009-)
 Manual Test Status: Pending
+
+
+
+# F010:
+
+## Description: 
+
+- En views/form_matricula:
+    - En la seccion 'Madre, Padre o Tutor Legal':
+        - se debe cambiar el orden de dos campos. Primero debe estar 'Tipo de persona' y a continuacion 'Nombre completo'. Cuando el usuario seleccione un tipo de persona, se debe buscar el tipo de persona en la lista de 'personas que viven juntas'. Si hay coincidencia, se debe autocompletar 'Nombre completo', y los campos Calle, Numero, Casa, Departamente, y Comuna deben estar ocultos (por ser informacion redundante)
+        - Campos Calle, Numero, Casa deben estar en una linea diferente que 'Lugar de trabajo' y 'Teléfono del trabajo', ya que corresponde a informacion del domicilio personal.

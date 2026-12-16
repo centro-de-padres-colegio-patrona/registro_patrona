@@ -267,8 +267,8 @@
     <fieldset class="person-card">
       <div class="card-heading"><h3></h3><button type="button" class="btn btn-danger remove-card">Eliminar</button></div>
       <div class="form-row">
-        <div class="form-field"><label>Nombre completo</label><input data-person="nombre_completo" required></div>
         <div class="form-field"><label>Tipo de persona</label><select data-person="tipo_persona" required><option value="madre">Madre</option><option value="padre">Padre</option><option value="tutor_legal">Tutor Legal</option><option value="apoderado">Apoderado</option></select></div>
+        <div class="form-field"><label>Nombre completo</label><input data-person="nombre_completo" required></div>
         <div class="form-field"><label>RUT</label><input data-person="rut"></div>
       </div>
       <div class="form-row">
@@ -280,6 +280,8 @@
       <div class="form-row">
         <div class="form-field"><label>Lugar de trabajo</label><input data-person="lugar_trabajo"></div>
         <div class="form-field"><label>Teléfono del trabajo</label><input data-person="telefono_trabajo" type="tel"></div>
+      </div>
+      <div class="form-row guardian-address-row">
         <div class="form-field"><label>Calle</label><input data-person="domicilio.calle"></div>
         <div class="form-field"><label>Número</label><input data-person="domicilio.numero"></div>
         <div class="form-field"><label>Casa</label><input data-person="domicilio.casa"></div>
@@ -1009,7 +1011,10 @@
         updateGuardianStudentLinks();
         updatePersonReferences();
       });
-      card.querySelector('[data-person="nombre_completo"]').addEventListener('input', updatePersonReferences);
+      card.querySelector('[data-person="tipo_persona"]').addEventListener('change', () => {
+        updateHealthSignerRut();
+        updateGuardianCohabitants(true);
+      });
       (person.relaciones || []).forEach((relation) => addRelation(card.querySelector('.relations-list'), relation));
       $('#personas-list').appendChild(card);
       refreshPersonCardLabels();
@@ -1081,6 +1086,44 @@
 
     function updatePersonReferences() {
       updateHealthSignerRut();
+      updateGuardianCohabitants();
+    }
+
+    function updateGuardianCohabitants(force = false) {
+      const firstStudent = studentCards()[0];
+      const addressFields = ['calle', 'numero', 'casa', 'departamento', 'comuna'];
+      $$('.person-card').forEach((card) => {
+        const type = card.querySelector('[data-person="tipo_persona"]').value;
+        const addressRow = card.querySelector('.guardian-address-row');
+        const match = firstStudent && type
+          ? $$('.repeat-card', studentField(firstStudent, 'convivientes-list')).find((row) => {
+            const relation = relationValue(row, '[data-conviviente="tipo_relacion"]');
+            return normalizePersonName(relation).replace(/\s+/g, '_') === type;
+          })
+          : null;
+        const name = card.querySelector('[data-person="nombre_completo"]');
+        if (match) {
+          const matchedName = match.querySelector('[data-conviviente="nombre_completo"]').value.trim();
+          if (card.dataset.guardianAutoMatchedName &&
+              normalizePersonName(name.value) !== normalizePersonName(card.dataset.guardianAutoMatchedName) && !force) {
+            addressRow?.classList.add('hidden');
+            return;
+          }
+          name.value = matchedName;
+          card.dataset.guardianAutoMatchedName = matchedName;
+          addressFields.forEach((field) => {
+            const input = card.querySelector(`[data-person="domicilio.${field}"]`);
+            const studentAddress = firstStudent.querySelector(`[data-person="domicilio.${field}"]`);
+            input.value = studentAddress?.value || '';
+          });
+        } else if (card.dataset.guardianAutoMatchedName) {
+          if (normalizePersonName(name.value) === normalizePersonName(card.dataset.guardianAutoMatchedName)) {
+            name.value = '';
+          }
+          delete card.dataset.guardianAutoMatchedName;
+        }
+        addressRow?.classList.toggle('hidden', Boolean(match));
+      });
     }
 
     function updateHealthSignerRut() {
@@ -1596,8 +1639,10 @@
         copyFirstStudentFamily(card === studentCards()[0] ? null : card);
       } else if (card === studentCards()[0] && event.target.matches('[data-person^="domicilio."]')) {
         copyFirstStudentAddress();
+        updatePersonReferences();
       } else if (card === studentCards()[0] && event.target.closest('[data-student-field="convivientes-list"], [data-student-field="contactos-list"]')) {
         copyFirstStudentFamily();
+        updatePersonReferences();
       }
       if (event.target.matches('.person-card [data-person="rut"]')) updateHealthSignerRut();
       scheduleDraftSave();
@@ -1607,10 +1652,12 @@
       if (event.target.closest('.student-card') === studentCards()[0] &&
           event.target.matches('[data-person^="domicilio."]')) {
         copyFirstStudentAddress();
+        updatePersonReferences();
       }
       if (event.target.closest('.student-card') === studentCards()[0] &&
           event.target.closest('[data-student-field="convivientes-list"], [data-student-field="contactos-list"]')) {
         copyFirstStudentFamily();
+        updatePersonReferences();
       }
       scheduleDraftSave();
     });

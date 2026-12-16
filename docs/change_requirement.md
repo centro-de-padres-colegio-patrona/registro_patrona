@@ -286,3 +286,12 @@ Manual Test Status: Pending
     - En la seccion 'Madre, Padre o Tutor Legal':
         - se debe cambiar el orden de dos campos. Primero debe estar 'Tipo de persona' y a continuacion 'Nombre completo'. Cuando el usuario seleccione un tipo de persona, se debe buscar el tipo de persona en la lista de 'personas que viven juntas'. Si hay coincidencia, se debe autocompletar 'Nombre completo', y los campos Calle, Numero, Casa, Departamente, y Comuna deben estar ocultos (por ser informacion redundante)
         - Campos Calle, Numero, Casa deben estar en una linea diferente que 'Lugar de trabajo' y 'Teléfono del trabajo', ya que corresponde a informacion del domicilio personal.
+
+
+
+# F011:
+
+## Desription:
+
+- En views/form_matricula:
+    - Seccion Comprobante de cheques: Si la opcion de 'Firmante de comprobante de cheques' de la seccion 'Madre, Padre o Tutor Legal', entonces los datos de esa persona deben ser autocompletados en la seccion 'Comprobante de cheques'

@@ -265,8 +265,8 @@ window.addEventListener('load', async () => {
     const restoredSibling = studentCards()[1];
     assert(
       studentField(restoredSibling, 'convivientes-list').querySelector('[data-conviviente="nombre_completo"]').value ===
-        'Florencia Isidora Herrera Messina',
-      'Al restaurar un borrador, deben repetirse los convivientes en el segundo estudiante coincidente'
+        'Cristóbal Nicolás Herrera Messina',
+      'Al restaurar un borrador, el estudiante coincidente debe reemplazarse por el primero en la lista de convivientes'
     );
     assert(
       studentField(restoredSibling, 'contactos-list').querySelector('[data-contacto="telefono"]').value === '12345',
@@ -292,6 +292,10 @@ window.addEventListener('load', async () => {
     const siblingName = sibling.querySelector('[data-person="nombre_completo"]');
     siblingName.value = ' angela   perez ';
     siblingName.dispatchEvent(new Event('input', { bubbles: true }));
+    assert(
+      studentField(sibling, 'convivientes-list').querySelector('[data-conviviente="nombre_completo"]').value === 'Estudiante uno',
+      'La lista copiada debe reemplazar el segundo estudiante por el primero'
+    );
     const siblingContact = studentField(sibling, 'contactos-list').querySelector('.repeat-card');
     assert(siblingContact.querySelector('[data-contacto="nombre_completo"]').value === 'Contacto familiar' &&
       siblingContact.querySelector('[data-contacto="telefono"]').value === '12345' &&
@@ -325,10 +329,27 @@ window.addEventListener('load', async () => {
       'Una coincidencia posterior debe copiar las listas al otro estudiante');
     assert(studentField(sibling, 'convivientes-list').querySelectorAll('.repeat-card').length === 2,
       'Las listas deben repetirse para todos los estudiantes coincidentes');
+    assert(
+      [...studentField(sibling, 'convivientes-list').querySelectorAll('[data-conviviente="nombre_completo"]')]
+        .map((input) => input.value).join('|') === 'Estudiante uno|Otra persona',
+      'El segundo estudiante debe reemplazarse por el primero cuando sus listas se actualizan'
+    );
+    assert(
+      [...studentField(unrelated, 'convivientes-list').querySelectorAll('[data-conviviente="nombre_completo"]')]
+        .map((input) => input.value).join('|') === 'Ángela Pérez|Estudiante uno',
+      'El tercer estudiante debe reemplazarse por el primero en la lista copiada'
+    );
     const familyDraft = serializeDraft();
     await restoreDraft(familyDraft);
     assert(studentField(studentCards()[1], 'contactos-list').querySelector('[data-contacto="telefono"]').value === '67890',
       'Los datos copiados deben restaurarse desde el borrador');
+    assert(
+      [...studentField(studentCards()[1], 'convivientes-list').querySelectorAll('[data-conviviente="nombre_completo"]')]
+        .map((input) => input.value).join('|') === 'Estudiante uno|Otra persona' &&
+      [...studentField(studentCards()[2], 'convivientes-list').querySelectorAll('[data-conviviente="nombre_completo"]')]
+        .map((input) => input.value).join('|') === 'Ángela Pérez|Estudiante uno',
+      'La sustitución de convivientes debe conservarse al restaurar un borrador'
+    );
     const requestCount = requests.length;
     await saveForm({ preventDefault() {} });
     const copiedSaves = requests.slice(requestCount).filter((request) =>
@@ -337,6 +358,11 @@ window.addEventListener('load', async () => {
       request.body.personas_con_quien_vive.length === 2 &&
       request.body.contactos_emergencia[0].telefono === '67890' && request.body.contactos_emergencia[0].relacion === 'Tía'),
     `Las listas copiadas deben guardarse para los estudiantes coincidentes: ${document.querySelector('#status').textContent}`);
+    assert(
+      copiedSaves[1].body.personas_con_quien_vive[0].nombre_completo === 'Estudiante uno' &&
+      copiedSaves[2].body.personas_con_quien_vive[1].nombre_completo === 'Estudiante uno',
+      'Las listas de convivientes guardadas deben incluir el reemplazo para cada estudiante coincidente'
+    );
     const fetchBeforeUnauthorizedTest = window.fetch;
     window.fetch = async () => ({
       ok: false,

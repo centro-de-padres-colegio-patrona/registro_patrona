@@ -801,13 +801,20 @@
       if (!first || !others.length) return;
       const names = new Set(collectList(studentField(first, 'convivientes-list').id, 'conviviente')
         .map((person) => normalizePersonName(person.nombre_completo)));
+      const firstName = first.querySelector('[data-person="nombre_completo"]').value.trim();
+      const normalizedFirstName = normalizePersonName(firstName);
       const lists = [['convivientes-list', 'conviviente'], ['contactos-list', 'contacto']];
       const snapshots = lists.map(([id, prefix]) => serializeRepeatList(studentField(first, id).id, prefix));
       others.forEach((card) => {
         const name = normalizePersonName(card.querySelector('[data-person="nombre_completo"]').value);
         if ((target && target !== card) || !name || !names.has(name)) return;
+        const copiedLists = snapshots.map((items, index) => index === 0 && normalizedFirstName
+          ? items.map((item) => normalizePersonName(item.values?.nombre_completo) === name
+            ? { ...item, values: { ...item.values, nombre_completo: firstName } }
+            : item)
+          : items);
         lists.forEach(([id, prefix], index) => {
-          restoreRepeatList(studentField(card, id).id, prefix, snapshots[index]);
+          restoreRepeatList(studentField(card, id).id, prefix, copiedLists[index]);
         });
       });
     }

@@ -796,9 +796,32 @@
       if (!items.length) addRepeatRow(listId);
     }
 
-    function copyFirstStudentFamily(target = null) {
+    function copyFirstStudentAddress(target = null) {
       const [first, ...others] = studentCards();
       if (!first || !others.length) return;
+      const names = new Set(collectList(studentField(first, 'convivientes-list').id, 'conviviente')
+        .map((person) => normalizePersonName(person.nombre_completo))
+        .filter(Boolean));
+      const address = Object.fromEntries(
+        ['calle', 'numero', 'casa', 'departamento', 'comuna'].map((field) => [
+          field,
+          first.querySelector(`[data-person="domicilio.${field}"]`).value,
+        ])
+      );
+      others.forEach((card) => {
+        const name = normalizePersonName(card.querySelector('[data-person="nombre_completo"]').value);
+        if ((target && target !== card) || !name || !names.has(name)) return;
+        Object.entries(address).forEach(([field, value]) => {
+          card.querySelector(`[data-person="domicilio.${field}"]`).value = value;
+        });
+      });
+    }
+
+    function copyFirstStudentFamily(target = null) {
+      const [first, ...others] = studentCards();
+      if (!first) return;
+      copyFirstStudentAddress(target);
+      if (!others.length) return;
       const names = new Set(collectList(studentField(first, 'convivientes-list').id, 'conviviente')
         .map((person) => normalizePersonName(person.nombre_completo)));
       const firstName = first.querySelector('[data-person="nombre_completo"]').value.trim();
@@ -1571,6 +1594,8 @@
       if (event.target.matches('.student-card [data-person="nombre_completo"]')) {
         updateGuardianStudentLinks();
         copyFirstStudentFamily(card === studentCards()[0] ? null : card);
+      } else if (card === studentCards()[0] && event.target.matches('[data-person^="domicilio."]')) {
+        copyFirstStudentAddress();
       } else if (card === studentCards()[0] && event.target.closest('[data-student-field="convivientes-list"], [data-student-field="contactos-list"]')) {
         copyFirstStudentFamily();
       }
@@ -1579,6 +1604,10 @@
     });
     $('#matricula-form').addEventListener('change', (event) => {
       if (event.target.matches('.person-card [data-role="salud_firmante"]')) updateHealthSignerRut();
+      if (event.target.closest('.student-card') === studentCards()[0] &&
+          event.target.matches('[data-person^="domicilio."]')) {
+        copyFirstStudentAddress();
+      }
       if (event.target.closest('.student-card') === studentCards()[0] &&
           event.target.closest('[data-student-field="convivientes-list"], [data-student-field="contactos-list"]')) {
         copyFirstStudentFamily();

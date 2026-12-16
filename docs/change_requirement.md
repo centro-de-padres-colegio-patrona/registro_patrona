@@ -266,3 +266,12 @@ Manual Test Status: Pending
 ## Descripcion:
 
 En views/form_matricula: Como Agregacion, establecer la lista de 'personas que viven juntas', a partir de 'Personas con quien vive' del primer estudiante, y autocompletar el resto de estudiantes, extrayendo el Nombre Completo de ese estudiante. Todos aquellos que estan en la lista de 'personas que viven juntas', comparten la informacion del domicilio, es decir: Calle, Numero, Casa, Departamente, y Comuna si los estudiantes, y debe autocompletarse a partir de la informacion del primer estudiante
+
+## Solucion
+
+Los estudiantes cuyo nombre aparece en la lista de convivientes del primero completan su domicilio con Calle, Numero, Casa, Departamento y Comuna del primer estudiante. La sincronizacion ocurre al reconocer al estudiante, al cambiar el domicilio compartido y al restaurar borradores; los estudiantes no coincidentes conservan su propio domicilio.
+
+## Checklist
+
+Implementation Status: Implemented (branch F009-)
+Manual Test Status: Pending

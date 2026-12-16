@@ -277,6 +277,16 @@ window.addEventListener('load', async () => {
     const source = studentCards()[0];
     const sourceName = source.querySelector('[data-person="nombre_completo"]');
     sourceName.value = 'Estudiante uno';
+    const sharedAddress = {
+      calle: 'Los Copihues',
+      numero: '123',
+      casa: '4',
+      departamento: '12B',
+      comuna: 'La Florida',
+    };
+    Object.entries(sharedAddress).forEach(([field, fieldValue]) => {
+      source.querySelector(`[data-person="domicilio.${field}"]`).value = fieldValue;
+    });
     const siblingRow = studentField(source, 'convivientes-list').querySelector('.repeat-card');
     siblingRow.querySelector('[data-conviviente="nombre_completo"]').value = 'Ángela Pérez';
     const sourceRelation = siblingRow.querySelector('[data-conviviente="tipo_relacion"]');
@@ -292,6 +302,9 @@ window.addEventListener('load', async () => {
     const siblingName = sibling.querySelector('[data-person="nombre_completo"]');
     siblingName.value = ' angela   perez ';
     siblingName.dispatchEvent(new Event('input', { bubbles: true }));
+    assert(Object.entries(sharedAddress).every(([field, fieldValue]) =>
+      sibling.querySelector(`[data-person="domicilio.${field}"]`).value === fieldValue),
+    'Los estudiantes que viven juntos deben completar el domicilio desde el primero');
     assert(
       studentField(sibling, 'convivientes-list').querySelector('[data-conviviente="nombre_completo"]').value === 'Estudiante uno',
       'La lista copiada debe reemplazar el segundo estudiante por el primero'
@@ -309,8 +322,15 @@ window.addEventListener('load', async () => {
     const unrelated = addStudentCard();
     const unrelatedName = unrelated.querySelector('[data-person="nombre_completo"]');
     unrelatedName.value = 'Otra persona';
+    unrelated.querySelector('[data-person="domicilio.calle"]').value = 'Dirección independiente';
     const unrelatedContact = studentField(unrelated, 'contactos-list').querySelector('[data-contacto="nombre_completo"]');
     unrelatedContact.value = 'Contacto independiente';
+    source.querySelector('[data-person="domicilio.calle"]').value = 'Nueva calle compartida';
+    source.querySelector('[data-person="domicilio.calle"]').dispatchEvent(new Event('input', { bubbles: true }));
+    assert(sibling.querySelector('[data-person="domicilio.calle"]').value === 'Nueva calle compartida',
+      'Los cambios de domicilio del primer estudiante deben actualizar a sus convivientes');
+    assert(unrelated.querySelector('[data-person="domicilio.calle"]').value === 'Dirección independiente',
+      'El domicilio de estudiantes que no viven juntos debe mantenerse independiente');
     sourceContact.querySelector('[data-contacto="telefono"]').value = '67890';
     sourceContact.querySelector('[data-contacto="telefono"]').dispatchEvent(new Event('input', { bubbles: true }));
     assert(studentField(sibling, 'contactos-list').querySelector('[data-contacto="telefono"]').value === '67890',
@@ -363,6 +383,12 @@ window.addEventListener('load', async () => {
       copiedSaves[2].body.personas_con_quien_vive[1].nombre_completo === 'Estudiante uno',
       'Las listas de convivientes guardadas deben incluir el reemplazo para cada estudiante coincidente'
     );
+    const copiedPeople = requests.slice(requestCount).filter((request) =>
+      request.path.startsWith('/api/personas'));
+    const savedSibling = copiedPeople.find((request) =>
+      normalizePersonName(request.body.nombre_completo) === 'angela perez');
+    assert(savedSibling?.body.domicilio.calle === 'Nueva calle compartida',
+      'El domicilio compartido debe guardarse con los datos del estudiante coincidente');
     const fetchBeforeUnauthorizedTest = window.fetch;
     window.fetch = async () => ({
       ok: false,

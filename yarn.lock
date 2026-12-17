@@ -309,10 +309,10 @@
   dependencies:
     sparse-bitfield "^3.0.3"
 
-"@ngrok/ngrok-linux-x64-gnu@1.7.0":
+"@ngrok/ngrok-win32-x64-msvc@1.7.0":
   version "1.7.0"
-  resolved "https://registry.npmjs.org/@ngrok/ngrok-linux-x64-gnu/-/ngrok-linux-x64-gnu-1.7.0.tgz"
-  integrity sha512-M6gF0DyOEFqXLfWxObfL3bxYZ4+PnKBHuyLVaqNfFN9Y5utY2mdPOn5422Ppbk4XoIK5/YkuhRqPJl/9FivKEw==
+  resolved "https://registry.npmjs.org/@ngrok/ngrok-win32-x64-msvc/-/ngrok-win32-x64-msvc-1.7.0.tgz"
+  integrity sha512-UFJg/duEWzZlLkEs61Gz6/5nYhGaKI62I8dvUGdBR3NCtIMagehnFaFxmnXZldyHmCM8U0aCIFNpWRaKcrQkoA==
 
 "@ngrok/ngrok@^1.7.0":
   version "1.7.0"

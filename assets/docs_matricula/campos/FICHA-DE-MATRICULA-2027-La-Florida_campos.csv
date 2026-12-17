@@ -1,0 +1,80 @@
+﻿id;pagina;x;y;ancho_max;alto_max;ancho_linea;tipo;observacion
+fm_est_nombre;1;78.0;161.4;481.4;15.7;385.0;texto;I. Estudiante: nombre completo (nombres y apellidos).
+fm_est_fecha_nac;1;181.9;178.1;58.1;16.3;50.2;texto;I. Fecha de nacimiento (dd-mm-aaaa).
+fm_est_rut;1;272.0;178.1;67.9;16.3;65.0;texto;I. RUT del estudiante.
+fm_est_edad;1;438.8;178.1;120.6;16.3;18.2;texto;I. Edad cumplida al 31/03/2027 (años).
+fm_est_direccion;1;137.6;196.0;160.7;15.7;150.2;texto;I. Dirección: calle.
+fm_est_numero;1;314.0;196.0;245.4;15.7;55.0;texto;I. Dirección: número.
+fm_est_casa;1;107.0;213.2;38.3;15.6;35.3;texto;I. Casa (si aplica).
+fm_est_depto;1;182.0;212.7;90.5;16.2;90.0;texto;I. Departamento (si aplica).
+fm_est_comuna;1;324.1;212.7;235.3;16.2;90.1;texto;I. Comuna.
+fm_est_curso;1;235.4;230.4;88.2;15.7;90.2;texto;I. Curso al cual se matricula en 2027.
+fm_est_telefono;1;387.7;229.8;171.7;16.3;90.2;texto;I. Teléfono de contacto.
+fm_est_procedencia;1;316.8;247.7;242.6;15.7;149.9;texto;I. Jardín o colegio de procedencia (año 2026).
+fm_est_diagnostico;1;78.0;321.4;481.4;17.3;150.5;texto;I. Diagnóstico fisiológico/médico relevante. Hay ~20 pt libres adicionales bajo la línea.
+fm_vive_1_nombre;1;79.5;404.9;238.2;17.1;;celda;Persona con quien vive N°1: nombre.
+fm_vive_1_relacion;1;320.2;404.9;237.7;17.1;;celda;Persona con quien vive N°1: relación con el alumno.
+fm_vive_2_nombre;1;79.5;424.5;238.2;16.9;;celda;Persona con quien vive N°2: nombre.
+fm_vive_2_relacion;1;320.2;424.5;237.7;16.9;;celda;Persona con quien vive N°2: relación con el alumno.
+fm_vive_3_nombre;1;79.5;443.9;238.2;17.0;;celda;Persona con quien vive N°3: nombre.
+fm_vive_3_relacion;1;320.2;443.9;237.7;17.0;;celda;Persona con quien vive N°3: relación con el alumno.
+fm_vive_4_nombre;1;79.5;463.4;238.2;16.9;;celda;Persona con quien vive N°4: nombre.
+fm_vive_4_relacion;1;320.2;463.4;237.7;16.9;;celda;Persona con quien vive N°4: relación con el alumno.
+fm_vive_5_nombre;1;79.5;482.8;238.2;17.1;;celda;Persona con quien vive N°5: nombre.
+fm_vive_5_relacion;1;320.2;482.8;237.7;17.1;;celda;Persona con quien vive N°5: relación con el alumno.
+fm_vive_6_nombre;1;79.5;502.4;238.2;16.9;;celda;Persona con quien vive N°6: nombre.
+fm_vive_6_relacion;1;320.2;502.4;237.7;16.9;;celda;Persona con quien vive N°6: relación con el alumno.
+fm_emerg_1_nombre;1;129.9;598.6;124.6;17.0;;celda;II. Contacto de emergencia prioridad 1: nombre.
+fm_emerg_1_relacion;1;257.0;598.6;102.6;17.0;;celda;II. Contacto de emergencia prioridad 1: relación con el alumno.
+fm_emerg_1_telefono;1;362.1;598.6;96.7;17.0;;celda;II. Contacto de emergencia prioridad 1: teléfono.
+fm_emerg_1_celular;1;461.3;598.6;96.6;17.0;;celda;II. Contacto de emergencia prioridad 1: celular.
+fm_emerg_2_nombre;1;129.9;618.0;124.6;17.0;;celda;II. Contacto de emergencia prioridad 2: nombre.
+fm_emerg_2_relacion;1;257.0;618.0;102.6;17.0;;celda;II. Contacto de emergencia prioridad 2: relación con el alumno.
+fm_emerg_2_telefono;1;362.1;618.0;96.7;17.0;;celda;II. Contacto de emergencia prioridad 2: teléfono.
+fm_emerg_2_celular;1;461.3;618.0;96.6;17.0;;celda;II. Contacto de emergencia prioridad 2: celular.
+fm_emerg_3_nombre;1;129.9;637.5;124.6;16.9;;celda;II. Contacto de emergencia prioridad 3: nombre.
+fm_emerg_3_relacion;1;257.0;637.5;102.6;16.9;;celda;II. Contacto de emergencia prioridad 3: relación con el alumno.
+fm_emerg_3_telefono;1;362.1;637.5;96.7;16.9;;celda;II. Contacto de emergencia prioridad 3: teléfono.
+fm_emerg_3_celular;1;461.3;637.5;96.6;16.9;;celda;II. Contacto de emergencia prioridad 3: celular.
+fm_emerg_4_nombre;1;129.9;656.9;124.6;17.0;;celda;II. Contacto de emergencia prioridad 4: nombre.
+fm_emerg_4_relacion;1;257.0;656.9;102.6;17.0;;celda;II. Contacto de emergencia prioridad 4: relación con el alumno.
+fm_emerg_4_telefono;1;362.1;656.9;96.7;17.0;;celda;II. Contacto de emergencia prioridad 4: teléfono.
+fm_emerg_4_celular;1;461.3;656.9;96.6;17.0;;celda;II. Contacto de emergencia prioridad 4: celular.
+fm_resp_nombre;2;182.5;217.8;376.9;18.0;85.0;texto;III. Persona responsable: nombre completo (debe ser quien firma el contrato).
+fm_resp_rut;2;110.6;237.4;448.8;15.6;85.0;texto;III. RUT de la persona responsable.
+fm_resp_rel_madre;2;351.1;260.2;11.9;10.5;;marca;"III. Relación: marcar ""X"" si es Madre."
+fm_resp_rel_padre;2;391.3;260.2;14.4;10.5;;marca;"III. Relación: marcar ""X"" si es Padre."
+fm_resp_rel_tutor;2;461.0;260.2;14.4;10.5;;marca;"III. Relación: marcar ""X"" si es Tutor legal."
+fm_resp_correo;2;78.0;303.4;481.4;18.0;449.7;texto;III. Correo electrónico oficial (en mayúsculas claras si es manuscrito).
+fm_resp_celular;2;143.0;338.5;416.4;18.0;85.2;texto;III. N° celular.
+fm_resp_profesion;2;255.2;355.8;304.2;18.0;85.1;texto;III. Profesión o actividad laboral.
+fm_resp_lugar_trabajo;2;181.0;375.4;378.4;15.6;85.2;texto;III. Lugar de trabajo.
+fm_resp_tel_trabajo;2;204.4;391.9;355.0;16.3;85.0;texto;III. Teléfono del trabajo.
+fm_resp_direccion;2;318.1;407.5;241.3;18.0;85.0;texto;III. Dirección, sólo si es distinta a la del alumno.
+fm_prog2_nombre;2;182.5;471.2;376.9;18.0;85.0;texto;IV. Segundo progenitor: nombre completo.
+fm_prog2_rut;2;110.6;490.8;85.0;15.7;85.0;texto;IV. RUT del segundo progenitor.
+fm_prog2_rel_madre;2;386.9;496.4;14.4;10.5;;marca;"IV. Relación: marcar ""X"" si es Madre."
+fm_prog2_rel_padre;2;424.7;496.4;14.4;10.5;;marca;"IV. Relación: marcar ""X"" si es Padre."
+fm_prog2_profesion;2;255.2;508.1;304.2;15.6;85.1;texto;IV. Profesión o actividad laboral.
+fm_prog2_lugar_trabajo;2;181.0;525.2;378.4;15.7;85.2;texto;IV. Lugar de trabajo.
+fm_prog2_tel_trabajo;2;204.4;541.9;355.0;16.3;85.0;texto;IV. Teléfono del trabajo.
+fm_prog2_celular;2;129.2;559.8;85.8;15.7;85.3;texto;IV. Celular.
+fm_prog2_correo;2;334.7;557.5;224.7;18.0;85.1;texto;IV. Correo electrónico.
+fm_prog2_direccion;2;318.1;577.1;241.3;15.6;85.0;texto;IV. Dirección, sólo si es distinta a la del alumno.
+fm_apod_nombre;3;182.5;160.8;376.9;18.0;120.0;texto;V. Apoderado (sólo si es distinto a madre/padre/tutor): nombre completo.
+fm_apod_rut;3;110.6;180.4;448.8;15.7;120.0;texto;V. RUT del apoderado.
+fm_apod_relacion;3;259.1;195.4;300.3;18.0;120.1;texto;V. Tipo de relación con el alumno.
+fm_apod_celular;3;129.2;214.9;85.8;15.6;85.3;texto;V. Celular.
+fm_apod_correo;3;334.7;214.3;224.7;16.2;120.0;texto;V. Correo electrónico.
+fm_apod_profesion;3;255.2;232.1;304.2;15.7;120.0;texto;V. Profesión o actividad laboral.
+fm_apod_lugar_trabajo;3;181.0;249.4;120.6;15.7;120.2;texto;V. Lugar de trabajo.
+fm_apod_tel_trabajo;3;430.0;247.1;129.4;18.0;90.0;texto;V. Teléfono del trabajo.
+fm_apod_direccion;3;134.9;266.6;118.1;15.7;120.1;texto;V. Dirección (calle y número).
+fm_apod_comuna;3;309.8;266.6;249.6;15.7;120.1;texto;V. Comuna.
+fm_apod_firma;3;114.8;283.9;120.1;32.9;120.1;firma;V. Firma del apoderado (manuscrita).
+fm_apod_fecha;3;328.3;298.8;231.1;18.0;120.1;texto;V. Fecha.
+fm_decl_nombre;3;99.0;616.0;192.3;60.0;192.3;texto;VI. Declaración: nombre completo de quien firma (madre, padre o tutor).
+fm_decl_firma_rut;3;346.0;616.0;192.3;60.0;192.3;firma;VI. Firma y RUT del firmante (firma manuscrita).
+fm_decl_rel_padre;3;126.8;704.4;13.0;10.5;;marca;"VI. Marcar ""X"" si firma el Padre."
+fm_decl_rel_madre;3;169.3;704.4;13.0;10.5;;marca;"VI. Marcar ""X"" si firma la Madre."
+fm_decl_rel_tutor;3;235.2;704.4;13.0;10.5;;marca;"VI. Marcar ""X"" si firma el Tutor legal."

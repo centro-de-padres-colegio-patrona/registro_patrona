@@ -1,0 +1,28 @@
+﻿id;pagina;x;y;ancho_max;alto_max;ancho_linea;tipo;observacion
+ct_fecha_contrato;1;120.0;147.8;122.4;18.0;122.4;texto;"Fecha de firma del contrato (""En Santiago a ...""), ej. ""15 de diciembre de 2026""."
+ct_resp_nombre;1;99.2;205.3;122.4;18.0;122.4;texto;Nombre completo de la madre, padre o tutor legal que firma.
+ct_resp_calidad;1;361.7;205.3;84.7;18.0;84.7;texto;Calidad del firmante: Madre / Padre / Tutor legal.
+ct_resp_profesion;1;48.2;228.4;122.4;18.0;122.4;texto;Profesión u oficio del firmante.
+ct_resp_rut;1;202.1;228.4;122.5;18.0;122.5;texto;RUT del firmante.
+ct_resp_calle;1;444.2;228.4;122.7;18.0;122.7;texto;Domicilio: calle.
+ct_resp_numero;1;62.2;251.4;36.1;18.0;36.1;texto;Domicilio: número.
+ct_resp_casa;1;127.2;251.4;19.4;18.0;19.4;texto;Domicilio: casa (si aplica).
+ct_resp_depto;1;178.9;251.4;19.4;18.0;19.4;texto;Domicilio: departamento (si aplica).
+ct_resp_comuna;1;244.4;251.4;325.0;18.0;39.2;texto;Domicilio: comuna.
+ct_alumno_1_nombre;1;132.0;357.8;239.1;18.0;239.1;texto;Nombre completo del alumno N°1 matriculado.
+ct_alumno_1_curso;1;417.4;357.8;152.0;18.0;55.7;texto;Curso 2027 del alumno N°1.
+ct_alumno_2_nombre;1;132.0;381.8;239.1;18.0;239.1;texto;Nombre completo del alumno N°2 matriculado.
+ct_alumno_2_curso;1;417.4;381.8;152.0;18.0;55.7;texto;Curso 2027 del alumno N°2.
+ct_alumno_3_nombre;1;132.0;405.8;239.1;18.0;239.1;texto;Nombre completo del alumno N°3 matriculado.
+ct_alumno_3_curso;1;417.4;405.8;152.0;18.0;55.7;texto;Curso 2027 del alumno N°3.
+ct_alumno_4_nombre;1;132.0;429.8;239.1;18.0;239.1;texto;Nombre completo del alumno N°4 matriculado.
+ct_alumno_4_curso;1;417.4;429.8;152.0;18.0;55.7;texto;Curso 2027 del alumno N°4.
+ct_firma_apoderado;4;132.7;384.0;138.8;60.0;138.8;firma;Firma de madre, padre o tutor legal (manuscrita).
+ct_huella;4;52.8;391.4;52.8;85.0;;huella;Recuadro para la huella digital del firmante (manual).
+ct_firma_representante;4;384.6;384.0;133.4;60.0;133.4;firma;"Firma del representante legal del colegio (Alex Pérez Villalba; manual)."
+ct_firma_nombre;4;161.3;510.0;408.1;18.0;161.1;texto;Nombre del firmante (madre, padre o tutor legal).
+ct_firma_ci;4;156.2;530.1;413.2;9.9;105.6;texto;Cédula de identidad (RUT) del firmante.
+ct_firma_correo;4;208.5;546.0;360.9;18.0;105.6;texto;Correo electrónico del firmante.
+ct_fecha_dia;4;98.1;582.0;28.6;18.0;27.9;texto;Fecha de firma: día (2 dígitos).
+ct_fecha_mes;4;142.5;582.0;75.7;18.0;77.8;texto;Fecha de firma: mes en palabras.
+ct_fecha_anio;4;245.3;582.0;20.2;18.0;22.2;texto;"Fecha de firma: dos últimos dígitos del año (""20__"")."

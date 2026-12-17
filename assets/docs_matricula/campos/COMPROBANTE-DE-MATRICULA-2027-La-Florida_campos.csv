@@ -1,0 +1,11 @@
+﻿id;pagina;x;y;ancho_max;alto_max;ancho_linea;tipo;observacion
+cm_alumno_1;1;65.1;214.3;494.3;18.0;345.4;texto;Alumno matriculado N°1: nombre, apellidos y curso en una sola línea.
+cm_alumno_2;1;65.1;236.8;494.3;18.0;345.4;texto;Alumno matriculado N°2: nombre, apellidos y curso en una sola línea.
+cm_alumno_3;1;65.1;259.3;494.3;18.0;345.4;texto;Alumno matriculado N°3: nombre, apellidos y curso en una sola línea.
+cm_alumno_4;1;65.1;281.8;494.3;18.0;345.4;texto;Alumno matriculado N°4: nombre, apellidos y curso en una sola línea.
+cm_alumno_5;1;65.1;304.2;494.3;18.0;345.4;texto;Alumno matriculado N°5: nombre, apellidos y curso en una sola línea.
+cm_firma_colegio;1;301.8;374.4;137.0;60.0;137.0;firma;"Timbre y firma del colegio (manuscrito; no autocompletar)."
+cm_nombre_apoderado;1;148.2;660.6;243.8;18.0;243.3;texto;Nombre completo del apoderado que recibe el comprobante (sección desprendible).
+cm_fecha;1;425.4;660.6;134.0;18.0;86.4;texto;Fecha de recepción (dd-mm-aaaa).
+cm_firma_apoderado;1;85.0;687.4;306.8;18.0;306.8;firma;Firma del apoderado (manuscrita).
+cm_folio;1;436.9;687.4;122.5;18.0;76.0;texto;Número de folio de la matrícula.

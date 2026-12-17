@@ -327,7 +327,7 @@ Manual Test Status: Pending
 
 
 
-# F014:
+# F013:
 
 ## Desription:
 
@@ -347,10 +347,19 @@ Manual Test Status: Pending
 
 
 
-# F013:
+# F014a:
 
 ## Desription:
 
 - En views/form_matricula:
     - Seccion 'Comprobante de cheques':
         - Agregar opcion en el primer monto para que todos los cheques tengan el mismo monto
+
+## Solución
+
+El botón junto al primer monto lo aplica a los once cheques. Requiere un monto válido, admite cero y no modifica fechas, números ni observaciones. Los montos siguen siendo editables individualmente y se conservan en el borrador y al guardar.
+
+## Checklist
+
+Implementation Status: Implemented (branch F014a)
+Manual Test Status: Pending

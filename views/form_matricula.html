@@ -347,7 +347,7 @@
     <div class="repeat-card">
       <div class="form-row">
         <div class="form-field"><label>Mes</label><input data-cheque="mes" readonly></div>
-        <div class="form-field"><label>Monto</label><input data-cheque="monto" type="number" min="0"></div>
+        <div class="form-field"><label>Monto</label><input data-cheque="monto" type="number" min="0"><button type="button" class="btn hidden apply-cheque-amount">Aplicar este monto a todos los cheques</button></div>
         <div class="form-field"><label>Fecha</label><input data-cheque="fecha" type="date"></div>
         <div class="form-field"><label>Número de cheque</label><input data-cheque="numero_cheque"></div>
         <div class="form-field"><label>Observaciones</label><input data-cheque="observaciones"></div>
@@ -854,8 +854,9 @@
       });
       const list = $('#cheques-list');
       list.replaceChildren();
-      chequeMonths.forEach((month) => {
-        addRepeatRow('cheques-list', { ...byMonth.get(month), mes: month });
+      chequeMonths.forEach((month, index) => {
+        const row = addRepeatRow('cheques-list', { ...byMonth.get(month), mes: month });
+        if (index === 0) $('.apply-cheque-amount', row).classList.remove('hidden');
       });
     }
 
@@ -1765,6 +1766,18 @@
       scheduleDraftSave();
     });
     $('#matricula-form').addEventListener('click', (event) => {
+      if (event.target.closest('.apply-cheque-amount')) {
+        const amounts = $$('[data-cheque="monto"]', $('#cheques-list'));
+        const firstAmount = amounts[0];
+        if (!firstAmount.value) {
+          showStatus('Ingrese el monto del primer cheque antes de aplicarlo a todos.', 'error');
+          firstAmount.focus();
+          return;
+        }
+        if (!firstAmount.reportValidity()) return;
+        amounts.slice(1).forEach((amount) => { amount.value = firstAmount.value; });
+        scheduleDraftSave();
+      }
       const addRepeat = event.target.closest('.add-repeat');
       if (addRepeat) addRepeatRow(addRepeat.dataset.list);
       const source = studentCards()[0];

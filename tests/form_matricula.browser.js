@@ -417,6 +417,21 @@ window.addEventListener('load', async () => {
       'El domicilio compartido debe guardarse con los datos del estudiante coincidente');
 
     resetStudents();
+    const chequeRows = () => [...document.querySelectorAll('#cheques-list .repeat-card')];
+    const expectedChequeMonths = 'Marzo|Abril|Mayo|Junio|Julio|Agosto|Septiembre|Octubre|Noviembre|Diciembre|Enero';
+    assert(chequeRows().map((row) => row.querySelector('[data-cheque="mes"]').value).join('|') === expectedChequeMonths,
+      'Deben mostrarse exactamente los once cheques de marzo a enero');
+    assert(chequeRows().every((row) => row.querySelector('[data-cheque="mes"]').readOnly &&
+      !row.querySelector('.remove-card')), 'Los meses de los cheques deben ser fijos y las filas no se deben poder eliminar');
+    assert(!document.querySelector('[data-list="cheques-list"]'), 'No se deben poder agregar cheques adicionales');
+    assert(document.querySelector('#total-cheques').value === '11' &&
+      document.querySelector('#total-cheques').readOnly, 'El total debe coincidir con las once filas');
+    chequeRows()[0].querySelector('[data-cheque="monto"]').value = '120000';
+    chequeRows()[0].querySelector('[data-cheque="fecha"]').value = '2027-03-05';
+    chequeRows()[0].querySelector('[data-cheque="numero_cheque"]').value = '1001';
+    chequeRows()[0].querySelector('[data-cheque="observaciones"]').value = 'Primer pago';
+    chequeRows()[10].querySelector('[data-cheque="monto"]').value = '80000';
+    chequeRows()[10].querySelector('[data-cheque="numero_cheque"]').value = '1011';
     studentCards()[0].querySelector('[data-person="nombre_completo"]').value = 'Estudiante prueba cheques';
     const [firstSigner, secondSigner] = document.querySelectorAll('.person-card');
     const fillSigner = (card, data) => Object.entries(data).forEach(([field, fieldValue]) => {
@@ -456,11 +471,22 @@ window.addEventListener('load', async () => {
     assert(document.querySelector('#titular').value === 'Nombre actualizado', 'Los cambios del firmante deben reflejarse');
     document.querySelector('#email-titular').value = 'personalizado@example.com';
     const chequeDraft = serializeDraft();
+    assert(chequeDraft.cheques.length === 11 &&
+      chequeDraft.cheques[0].values.monto === '120000' &&
+      chequeDraft.cheques[0].values.numero_cheque === '1001' &&
+      chequeDraft.cheques[10].values.mes === 'Enero' &&
+      chequeDraft.cheques[10].values.monto === '80000',
+    'El borrador debe guardar los once cheques y sus datos');
     await restoreDraft(chequeDraft);
     assert(document.querySelector('#titular').value === 'Nombre actualizado' &&
       document.querySelector('#email-titular').value === 'personalizado@example.com' &&
       document.querySelector('#banco').value === 'Banco prueba',
     'El borrador debe conservar los datos autocompletados y las ediciones manuales');
+    assert(chequeRows().map((row) => row.querySelector('[data-cheque="mes"]').value).join('|') === expectedChequeMonths &&
+      chequeRows()[0].querySelector('[data-cheque="fecha"]').value === '2027-03-05' &&
+      chequeRows()[0].querySelector('[data-cheque="observaciones"]').value === 'Primer pago' &&
+      chequeRows()[10].querySelector('[data-cheque="numero_cheque"]').value === '1011',
+    'La restauración del borrador debe mantener los meses fijos y los datos de cada cheque');
     const chequeRequestCount = requests.length;
     await saveForm({ preventDefault() {} });
     const savedCheque = requests.slice(chequeRequestCount).find((request) =>
@@ -469,7 +495,12 @@ window.addEventListener('load', async () => {
       savedCheque.body.rut_titular_cuenta === '22-2' &&
       savedCheque.body.telefono_titular_cuenta === '222' &&
       savedCheque.body.email_titular_cuenta === 'personalizado@example.com' &&
-      savedCheque.body.id_persona_firmante,
+      savedCheque.body.id_persona_firmante &&
+      savedCheque.body.total_cheques === 11 &&
+      savedCheque.body.cheques.length === 11 &&
+      savedCheque.body.cheques.map((item) => item.mes).join('|') === expectedChequeMonths &&
+      savedCheque.body.cheques[0].monto === 120000 &&
+      savedCheque.body.cheques[10].monto === 80000,
     'El comprobante debe guardar los datos visibles y la persona firmante');
     const restoredSigner = chequeSigner();
     restoredSigner.querySelector('.remove-card').click();
@@ -499,11 +530,20 @@ window.addEventListener('load', async () => {
       _id: 'cheque-historico', id_matriculas: ['matricula-1'], id_persona_firmante: 'adult-1',
       nombre_titular_cuenta: 'Titular histórico', rut_titular_cuenta: '99-9',
       telefono_titular_cuenta: '999', email_titular_cuenta: 'historico@example.com',
+      cheques: [
+        { mes: 'Diciembre', monto: 45000, fecha: '2027-12-05', numero_cheque: '1200', observaciones: 'Cierre' },
+        { mes: 'Mayo', monto: 35000, numero_cheque: '1201' },
+      ],
     }];
     await loadMatricula('matricula-1');
     assert(chequeSigner()?.dataset.personId === 'adult-1' &&
       chequeDetails().join('|') === 'Titular histórico|99-9|999|historico@example.com',
     'Al cargar un comprobante deben conservarse sus datos históricos');
+    assert(chequeRows().length === 11 &&
+      chequeRows()[2].querySelector('[data-cheque="monto"]').value === '35000' &&
+      chequeRows()[9].querySelector('[data-cheque="fecha"]').value === '2027-12-05' &&
+      chequeRows()[9].querySelector('[data-cheque="observaciones"]').value === 'Cierre',
+    'Al cargar un comprobante deben mantenerse los datos asociados a cada mes dentro de las once filas');
     await restoreDraft(serializeDraft());
     assert(chequeSigner()?.dataset.personId === 'adult-1' &&
       chequeDetails().join('|') === 'Titular histórico|99-9|999|historico@example.com',

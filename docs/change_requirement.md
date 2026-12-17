@@ -335,4 +335,12 @@ Manual Test Status: Pending
     - Seccion 'Comprobante de cheques':
         - Debe haber 11 cheques, para los meses de Marzo a Enero. 
         - los campos de Monto Fecha, numero de queque y observaciones estan correctos
-        
+
+## Solución
+
+El comprobante muestra once filas fijas, desde marzo hasta enero. Se mantienen los campos de monto, fecha, número de cheque y observaciones; los meses y la cantidad de filas no se pueden modificar. Los datos se conservan al guardar, restaurar borradores y cargar comprobantes existentes.
+
+## Checklist
+
+Implementation Status: Implemented (branch F013)
+Manual Test Status: Pending

@@ -426,10 +426,29 @@ window.addEventListener('load', async () => {
     assert(!document.querySelector('[data-list="cheques-list"]'), 'No se deben poder agregar cheques adicionales');
     assert(document.querySelector('#total-cheques').value === '11' &&
       document.querySelector('#total-cheques').readOnly, 'El total debe coincidir con las once filas');
+    const applyAmount = chequeRows()[0].querySelector('.apply-cheque-amount');
+    const chequeAmounts = () => chequeRows().map((row) => row.querySelector('[data-cheque="monto"]').value);
+    assert(!applyAmount.classList.contains('hidden') &&
+      chequeRows().slice(1).every((row) => row.querySelector('.apply-cheque-amount').classList.contains('hidden')),
+    'La opción de aplicar el monto debe aparecer únicamente en el primer cheque');
+    chequeRows()[10].querySelector('[data-cheque="monto"]').value = '80000';
+    applyAmount.click();
+    assert(chequeAmounts()[10] === '80000' && document.querySelector('#status').dataset.kind === 'error',
+      'Un primer monto vacío no debe borrar los montos existentes');
+    chequeRows()[0].querySelector('[data-cheque="monto"]').value = '-1';
+    applyAmount.click();
+    assert(chequeAmounts()[10] === '80000', 'Un monto inválido no debe sobrescribir los demás');
+    chequeRows()[0].querySelector('[data-cheque="monto"]').value = '0';
+    applyAmount.click();
+    assert(chequeAmounts().every((amount) => amount === '0'), 'El monto cero debe poder aplicarse a todos los cheques');
     chequeRows()[0].querySelector('[data-cheque="monto"]').value = '120000';
     chequeRows()[0].querySelector('[data-cheque="fecha"]').value = '2027-03-05';
     chequeRows()[0].querySelector('[data-cheque="numero_cheque"]').value = '1001';
     chequeRows()[0].querySelector('[data-cheque="observaciones"]').value = 'Primer pago';
+    const revisionBeforeApply = changeRevision;
+    applyAmount.click();
+    assert(chequeAmounts().every((amount) => amount === '120000') && changeRevision > revisionBeforeApply,
+      'Aplicar el monto debe actualizar los once cheques y programar el guardado del borrador');
     chequeRows()[10].querySelector('[data-cheque="monto"]').value = '80000';
     chequeRows()[10].querySelector('[data-cheque="numero_cheque"]').value = '1011';
     studentCards()[0].querySelector('[data-person="nombre_completo"]').value = 'Estudiante prueba cheques';
@@ -485,6 +504,7 @@ window.addEventListener('load', async () => {
     assert(chequeRows().map((row) => row.querySelector('[data-cheque="mes"]').value).join('|') === expectedChequeMonths &&
       chequeRows()[0].querySelector('[data-cheque="fecha"]').value === '2027-03-05' &&
       chequeRows()[0].querySelector('[data-cheque="observaciones"]').value === 'Primer pago' &&
+      chequeRows()[1].querySelector('[data-cheque="monto"]').value === '120000' &&
       chequeRows()[10].querySelector('[data-cheque="numero_cheque"]').value === '1011',
     'La restauración del borrador debe mantener los meses fijos y los datos de cada cheque');
     const chequeRequestCount = requests.length;
@@ -500,6 +520,7 @@ window.addEventListener('load', async () => {
       savedCheque.body.cheques.length === 11 &&
       savedCheque.body.cheques.map((item) => item.mes).join('|') === expectedChequeMonths &&
       savedCheque.body.cheques[0].monto === 120000 &&
+      savedCheque.body.cheques[1].monto === 120000 &&
       savedCheque.body.cheques[10].monto === 80000,
     'El comprobante debe guardar los datos visibles y la persona firmante');
     const restoredSigner = chequeSigner();

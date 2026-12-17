@@ -84,6 +84,9 @@
     #status { min-height: 1.4em; margin: 12px 0; padding: 10px; border-radius: 6px; text-align: center; }
     #status[data-kind="error"] { color: #842029; background: #f8d7da; }
     #status[data-kind="success"] { color: #0f5132; background: #d1e7dd; }
+    #database-status { min-height: 1.4em; text-align: center; }
+    #generated-documents { margin: 20px 0; }
+    #generated-documents li { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 8px 0; }
     #loading { text-align: center; padding: 32px; color: #666; }
     .muted { color: #777; font-size: .88rem; }
     .hidden { display: none !important; }
@@ -98,6 +101,7 @@
       input, select, textarea { font-size: 1rem; }
       .actions { flex-direction: column; }
       .actions .btn { width: 100%; }
+      #generated-documents li { align-items: stretch; flex-direction: column; }
     }
   </style>
 </head>
@@ -263,11 +267,21 @@
         </div>
       </section>
 
+      <p id="database-status" role="status" aria-live="polite"></p>
       <div class="actions">
         <button type="submit" class="btn btn-primary" id="save-button" disabled>Guardar datos</button>
-        <button type="button" class="btn" id="generate-pdf-button">Guardar y generar documentos PDF</button>
+        <button type="button" class="btn" id="generate-pdf-button">Generar documentos PDF</button>
         <button type="button" class="btn" id="reset-button">Limpiar para nueva matrícula</button>
       </div>
+      <section id="generated-documents" class="hidden" aria-label="Documentos PDF generados">
+        <h2>Documentos generados</h2>
+        <ul id="generated-documents-list"></ul>
+        <label class="check-label">
+          <input type="checkbox" id="consolidate-documents">
+          Descargar todos los documentos en un solo PDF
+        </label>
+        <button type="button" class="btn" id="download-all-documents">Descargar todos</button>
+      </section>
     </form>
   </main>
 
@@ -387,6 +401,9 @@
     let personCardSequence = 0;
     let studentCardSequence = 0;
     let changeRevision = 0;
+    let savedFormSnapshot = null;
+    let generatedPdfDocuments = [];
+    let consolidatedPdfDocument = null;
     let draftTimer = null;
     let draftWriteQueue = Promise.resolve();
     let restoringDraft = false;
@@ -677,6 +694,28 @@
       status.dataset.kind = kind;
     }
 
+    function saveFormBaseline() {
+      savedFormSnapshot = JSON.stringify(serializeDraft());
+      updateSaveButton();
+    }
+
+    function updateSaveButton() {
+      const currentSnapshot = JSON.stringify(serializeDraft());
+      $('#save-button').disabled = currentSnapshot === savedFormSnapshot;
+    }
+
+    function setDatabaseStatus(message) {
+      $('#database-status').textContent = message;
+    }
+
+    function clearGeneratedDocuments() {
+      generatedPdfDocuments = [];
+      consolidatedPdfDocument = null;
+      $('#generated-documents-list').replaceChildren();
+      $('#generated-documents').classList.add('hidden');
+      $('#consolidate-documents').checked = false;
+    }
+
     async function request(url, options = {}) {
       const response = await fetch(url, {
         ...options,
@@ -839,7 +878,9 @@
     function scheduleDraftSave() {
       if (restoringDraft) return;
       changeRevision += 1;
-      $('#save-button').disabled = false;
+      updateSaveButton();
+      setDatabaseStatus('');
+      clearGeneratedDocuments();
       showStatus('Hay cambios sin guardar.');
       clearTimeout(draftTimer);
       draftTimer = setTimeout(async () => {
@@ -1046,6 +1087,7 @@
           loadedCheque = comprobanteActual;
         } else {
           resetStudents();
+          saveFormBaseline();
         }
         const students = draft.students || [];
         if (students.length) resetStudents();
@@ -1126,6 +1168,7 @@
       } finally {
         restoringDraft = false;
       }
+      updateSaveButton();
       return true;
     }
 
@@ -1553,8 +1596,10 @@
     }
 
     async function loadMatricula(id) {
+      clearGeneratedDocuments();
       if (!id) {
         resetStudents();
+        saveFormBaseline();
         return;
       }
       showStatus('Cargando matrícula...');
@@ -1586,6 +1631,7 @@
         new Set(String(parent.dataset.personId) === String(record.id_responsable_legal) ? [card.dataset.key] : []),
       ])));
       ensureDefaultPersonCards();
+      saveFormBaseline();
       showStatus('');
     }
 
@@ -1598,13 +1644,18 @@
       });
     }
 
-    async function saveForm(event, { generatePdf = false } = {}) {
+    async function saveForm(event) {
       event?.preventDefault();
+      if (JSON.stringify(serializeDraft()) === savedFormSnapshot) {
+        showStatus('No hay cambios pendientes para guardar.');
+        return false;
+      }
       clearTimeout(draftTimer);
       const savingRevision = changeRevision;
-      showStatus(generatePdf ? 'Guardando matrícula y preparando documentos...' : 'Guardando matrícula...');
+      showStatus('Guardando matrícula...');
+      setDatabaseStatus('Guardando datos en la base de datos...');
+      $('#matricula-form').inert = true;
       $('#save-button').disabled = true;
-      $('#generate-pdf-button').disabled = true;
       try {
         await saveDraftNow();
         if ($$('[data-pesos]').some((input) => input.value && pesosDigits(input.value) === null)) {
@@ -1615,9 +1666,6 @@
           card.dataset.personId || card.querySelector('[data-person="nombre_completo"]').value.trim()
         );
         if (!students.length) throw new Error('Agregue al menos un estudiante.');
-        if (generatePdf && students.length > 4) {
-          throw new Error('Las plantillas del contrato admiten hasta 4 estudiantes por documento.');
-        }
         for (const role of ['segundo_progenitor', 'apoderado_suplente', 'comprobante_apoderado', 'salud_firmante', 'cheque_firmante']) {
           if (parents.filter((card) => card.querySelector(`[data-role="${role}"]`).checked).length > 1) {
             throw new Error(`Seleccione solo una persona para el rol "${role.replaceAll('_', ' ')}".`);
@@ -1738,41 +1786,110 @@
         updateGuardianStudentLinks();
         if (changeRevision === savingRevision) {
           await saveDraftNow();
-          $('#save-button').disabled = true;
-          showStatus(generatePdf ? 'Matrícula guardada. Generando documentos PDF...' : 'Matrícula guardada correctamente.', 'success');
+          saveFormBaseline();
+          setDatabaseStatus('Datos guardados correctamente en la base de datos.');
+          showStatus('Matrícula guardada correctamente.', 'success');
         } else {
           await saveDraftNow();
           showStatus('Matrícula guardada. También hay cambios nuevos en el borrador.', 'success');
         }
-        if (generatePdf) {
-          const response = await fetch(apiPath('/api/info_matricula/generar_pdf'), {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json', 'x-api-key': apiKey },
-            body: JSON.stringify({
-              id_organizacion: organizationInput.value.trim(),
-              id_matriculas: savedRecords.map(({ matricula }) => String(matricula._id)),
-            }),
-          });
-          if (!response.ok) {
-            const error = await response.json().catch(() => ({}));
-            throw new Error(error.error || `Error HTTP ${response.status}`);
-          }
-          const pdf = await response.blob();
-          const url = URL.createObjectURL(pdf);
-          const link = document.createElement('a');
-          link.href = url;
-          link.download = 'documentos-matricula-2027.pdf';
-          link.click();
-          URL.revokeObjectURL(url);
-          showStatus('Documentos PDF generados correctamente.', 'success');
-        }
         return true;
       } catch (error) {
         console.error('[form_matricula] Error al guardar:', error);
-        showStatus(`No fue posible ${generatePdf ? 'generar los documentos' : 'guardar los datos'}: ${error.message}`, 'error');
-        $('#save-button').disabled = false;
+        showStatus(`No fue posible guardar los datos: ${error.message}`, 'error');
+        setDatabaseStatus(`No fue posible guardar los datos: ${error.message}`);
         return false;
       } finally {
+        $('#matricula-form').inert = false;
+        updateSaveButton();
+      }
+    }
+
+    function pdfBlob(documentData) {
+      const binary = atob(documentData.content);
+      const bytes = new Uint8Array(binary.length);
+      for (let index = 0; index < binary.length; index += 1) {
+        bytes[index] = binary.charCodeAt(index);
+      }
+      return new Blob([bytes], { type: 'application/pdf' });
+    }
+
+    function downloadPdf(documentData) {
+      const url = URL.createObjectURL(documentData.blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = documentData.filename;
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+
+    function renderGeneratedDocuments() {
+      const list = $('#generated-documents-list');
+      list.replaceChildren();
+      generatedPdfDocuments.forEach((documentData) => {
+        const item = document.createElement('li');
+        const name = document.createElement('span');
+        name.textContent = documentData.name;
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'btn';
+        button.textContent = 'Descargar PDF';
+        button.addEventListener('click', () => downloadPdf(documentData));
+        item.append(name, button);
+        list.appendChild(item);
+      });
+      $('#generated-documents').classList.remove('hidden');
+    }
+
+    async function generateDocuments() {
+      if (JSON.stringify(serializeDraft()) !== savedFormSnapshot) {
+        showStatus('Guarde los cambios antes de generar los documentos PDF.', 'error');
+        return false;
+      }
+      const matriculaIds = studentCards().map((card) => card.dataset.matriculaId).filter(Boolean);
+      if (!matriculaIds.length || matriculaIds.length !== studentCards().length) {
+        showStatus('Guarde los datos de la matrícula antes de generar los documentos PDF.', 'error');
+        return false;
+      }
+      if (matriculaIds.length > 4) {
+        showStatus('Las plantillas del contrato admiten hasta 4 estudiantes por documento.', 'error');
+        return false;
+      }
+
+      $('#generate-pdf-button').disabled = true;
+      $('#matricula-form').inert = true;
+      showStatus('Generando documentos PDF...');
+      try {
+        const response = await fetch(apiPath('/api/info_matricula/generar_pdf'), {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'x-api-key': apiKey },
+          body: JSON.stringify({
+            id_organizacion: organizationInput.value.trim(),
+            id_matriculas: matriculaIds,
+          }),
+        });
+        const result = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(result.error || `Error HTTP ${response.status}`);
+        if (!Array.isArray(result.documents) || !result.documents.length || !result.consolidated) {
+          throw new Error('La respuesta no contiene los documentos PDF esperados.');
+        }
+        generatedPdfDocuments = result.documents.map((documentData) => ({
+          ...documentData,
+          blob: pdfBlob(documentData),
+        }));
+        consolidatedPdfDocument = {
+          ...result.consolidated,
+          blob: pdfBlob(result.consolidated),
+        };
+        renderGeneratedDocuments();
+        showStatus('Documentos PDF generados correctamente.', 'success');
+        return true;
+      } catch (error) {
+        console.error('[form_matricula] Error al generar documentos:', error);
+        showStatus(`No fue posible generar los documentos: ${error.message}`, 'error');
+        return false;
+      } finally {
+        $('#matricula-form').inert = false;
         $('#generate-pdf-button').disabled = false;
       }
     }
@@ -1801,8 +1918,9 @@
         populateMatriculaOptions();
         if (params.get('id_matricula')) {
           await loadMatricula(params.get('id_matricula'));
-        } else {
-          if (!await restoreDraft(draftResponse.borrador)) resetStudents();
+        } else if (!await restoreDraft(draftResponse.borrador)) {
+          resetStudents();
+          saveFormBaseline();
         }
         $('#loading').classList.add('hidden');
         $('#matricula-form').classList.remove('hidden');
@@ -1830,6 +1948,7 @@
       loadMatricula($('#select-matricula').value).catch((error) => showStatus(error.message, 'error'));
     });
     $('#reset-button').addEventListener('click', () => {
+      if (!window.confirm('¿Está seguro de que desea limpiar el formulario para ingresar una nueva matrícula?')) return;
       $('#select-matricula').value = '';
       resetStudents();
       scheduleDraftSave();
@@ -1941,7 +2060,14 @@
       }
     });
     $('#matricula-form').addEventListener('submit', saveForm);
-    $('#generate-pdf-button').addEventListener('click', () => saveForm(null, { generatePdf: true }));
+    $('#generate-pdf-button').addEventListener('click', generateDocuments);
+    $('#download-all-documents').addEventListener('click', () => {
+      if ($('#consolidate-documents').checked) {
+        if (consolidatedPdfDocument) downloadPdf(consolidatedPdfDocument);
+        return;
+      }
+      generatedPdfDocuments.forEach(downloadPdf);
+    });
     window.addEventListener('pagehide', () => {
       if (!changeRevision) return;
       clearTimeout(draftTimer);

@@ -438,3 +438,12 @@ Manual Test Status: Pending
     - no incluir el mes de los cheques, ya que esa informacion ya esta en el documento.
     - Los documentos se deben generar por separado, se debe mostrar una lista de los documentos generados, un boton para descargar cada uno, un boton para descargarlos todos, y un checkbox para consolidar todos en un solo documento (que se lleva a efecto al descargar)
     - En el proceso de generacion de los pdfs, se debe generar una copia de cada documento sin llenar, una documento solo con la informacion y luego hacer un merge entre documentos. Este ultimo es el que debe quedar disponible para descargar. Los otros documentos deben quedar en una carpeta temporal del proyecto
+
+## Implementation
+
+El botón **Guardar datos** solo se habilita cuando el formulario difiere de los datos cargados; al guardar, informa el estado de persistencia. **Generar documentos PDF** no escribe en la base de datos y requiere que primero se guarden los cambios. La generación ofrece cada documento por separado y permite descargarlos en un único PDF consolidado.
+
+Las plantillas, capas de datos y documentos compaginados se conservan en `tmp/documentos_matricula/<id-de-generacion>/` para verificar la compaginación. No se eliminan automáticamente; se pueden borrar una vez confirmada la compaginación. Los comprobantes de cheques omiten el texto del mes.
+
+Implementation Status: Implemented (branch F016)
+Manual Test Status: Pending

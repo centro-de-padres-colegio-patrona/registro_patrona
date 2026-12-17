@@ -1,5 +1,6 @@
 const fs = require('fs/promises');
 const path = require('path');
+const os = require('os');
 const { PDFDocument, StandardFonts } = require('pdf-lib');
 
 const templatesPath = path.join(__dirname, '../assets/docs_matricula');
@@ -93,7 +94,6 @@ function applyComprobanteCheques(pdf, font, cheque) {
   draw(page, font, cheque.email_titular_cuenta, 105, 411, 430);
   cheque.cheques.slice(0, 11).forEach((item, index) => {
     const top = 470 + index * 19;
-    draw(page, font, item.mes, 54, top, 82, 8);
     draw(page, font, Number(item.monto || 0).toLocaleString('es-CL'), 145, top, 82, 8);
     draw(page, font, formatDate(item.fecha), 230, top, 76, 8);
     draw(page, font, item.numero_cheque, 315, top, 110, 8);
@@ -213,45 +213,111 @@ function applyFichaSalud(pdf, font, { student, matricula, ficha, guardian, signe
   ].forEach(([top, value]) => drawHealthAnswer(page, font, top, Boolean(value)));
 }
 
-async function loadTemplate(name) {
-  return PDFDocument.load(await fs.readFile(path.join(templatesPath, name)));
-}
-
 async function appendPages(output, template) {
   const pages = await output.copyPages(template, template.getPageIndices());
   pages.forEach((page) => output.addPage(page));
 }
 
-async function generateEnrollmentPdf({ records, cheque }) {
-  const output = await PDFDocument.create();
-  const contract = await loadTemplate(templateNames.contrato);
-  const contractFont = await contract.embedFont(StandardFonts.Helvetica);
-  applyContract(contract, contractFont, records);
-  await appendPages(output, contract);
+async function createFilledDocument({ templateName, slug, name, apply, data, outputDirectory }) {
+  const templatePath = path.join(templatesPath, templateName);
+  const templateBytes = await fs.readFile(templatePath);
+  const template = await PDFDocument.load(templateBytes);
+  const overlay = await PDFDocument.create();
+  const font = await overlay.embedFont(StandardFonts.Helvetica);
+  template.getPages().forEach((page) => {
+    const { width, height } = page.getSize();
+    overlay.addPage([width, height]).drawText(' ', { x: 0, y: 0, size: 1, font });
+  });
+  apply(overlay, font, data);
+  const overlayBytes = Buffer.from(await overlay.save());
 
-  const receipt = await loadTemplate(templateNames.comprobanteMatricula);
-  const receiptFont = await receipt.embedFont(StandardFonts.Helvetica);
-  applyComprobanteMatricula(receipt, receiptFont, records);
-  await appendPages(output, receipt);
+  const merged = await PDFDocument.create();
+  const pageIndices = template.getPageIndices();
+  const backgroundPages = await merged.embedPdf(templateBytes, pageIndices);
+  const overlayPages = await merged.embedPdf(overlayBytes, pageIndices);
+  backgroundPages.forEach((background, index) => {
+    const page = merged.addPage([background.width, background.height]);
+    page.drawPage(background);
+    page.drawPage(overlayPages[index]);
+  });
+  const mergedBytes = Buffer.from(await merged.save());
 
-  const chequeReceipt = await loadTemplate(templateNames.comprobanteCheques);
-  const chequeFont = await chequeReceipt.embedFont(StandardFonts.Helvetica);
-  applyComprobanteCheques(chequeReceipt, chequeFont, cheque);
-  await appendPages(output, chequeReceipt);
-
-  for (const record of records) {
-    const enrollment = await loadTemplate(templateNames.fichaMatricula);
-    const enrollmentFont = await enrollment.embedFont(StandardFonts.Helvetica);
-    applyFichaMatricula(enrollment, enrollmentFont, record);
-    await appendPages(output, enrollment);
-
-    const health = await loadTemplate(templateNames.fichaSalud);
-    const healthFont = await health.embedFont(StandardFonts.Helvetica);
-    applyFichaSalud(health, healthFont, record);
-    await appendPages(output, health);
-  }
-
-  return Buffer.from(await output.save());
+  await Promise.all([
+    fs.writeFile(path.join(outputDirectory, `plantilla-${slug}.pdf`), templateBytes),
+    fs.writeFile(path.join(outputDirectory, `datos-${slug}.pdf`), overlayBytes),
+    fs.writeFile(path.join(outputDirectory, `documento-${slug}.pdf`), mergedBytes),
+  ]);
+  return { name, filename: `documento-${slug}.pdf`, buffer: mergedBytes };
 }
 
-module.exports = { generateEnrollmentPdf };
+async function generateEnrollmentDocuments({ records, cheque, outputDirectory }) {
+  await fs.mkdir(outputDirectory, { recursive: true });
+  const documents = [
+    await createFilledDocument({
+      templateName: templateNames.contrato,
+      slug: 'contrato',
+      name: 'Contrato',
+      apply: applyContract,
+      data: records,
+      outputDirectory,
+    }),
+    await createFilledDocument({
+      templateName: templateNames.comprobanteMatricula,
+      slug: 'comprobante-matricula',
+      name: 'Comprobante de matrícula',
+      apply: applyComprobanteMatricula,
+      data: records,
+      outputDirectory,
+    }),
+    await createFilledDocument({
+      templateName: templateNames.comprobanteCheques,
+      slug: 'comprobante-cheques',
+      name: 'Comprobante de cheques',
+      apply: applyComprobanteCheques,
+      data: cheque,
+      outputDirectory,
+    }),
+  ];
+
+  for (const [index, record] of records.entries()) {
+    const studentNumber = String(index + 1).padStart(2, '0');
+    const studentName = text(record.student.nombre_completo) || `Estudiante ${index + 1}`;
+    documents.push(await createFilledDocument({
+      templateName: templateNames.fichaMatricula,
+      slug: `ficha-matricula-${studentNumber}`,
+      name: `Ficha de matrícula - ${studentName}`,
+      apply: applyFichaMatricula,
+      data: record,
+      outputDirectory,
+    }));
+    documents.push(await createFilledDocument({
+      templateName: templateNames.fichaSalud,
+      slug: `ficha-salud-${studentNumber}`,
+      name: `Ficha de salud - ${studentName}`,
+      apply: applyFichaSalud,
+      data: record,
+      outputDirectory,
+    }));
+  }
+
+  const consolidated = await PDFDocument.create();
+  for (const document of documents) {
+    const source = await PDFDocument.load(document.buffer);
+    await appendPages(consolidated, source);
+  }
+  const consolidatedBytes = Buffer.from(await consolidated.save());
+  await fs.writeFile(path.join(outputDirectory, 'documentos-consolidados.pdf'), consolidatedBytes);
+  return { documents, consolidated: consolidatedBytes };
+}
+
+async function generateEnrollmentPdf({ records, cheque }) {
+  const outputDirectory = await fs.mkdtemp(path.join(os.tmpdir(), 'matricula-pdf-'));
+  try {
+    const { consolidated } = await generateEnrollmentDocuments({ records, cheque, outputDirectory });
+    return consolidated;
+  } finally {
+    await fs.rm(outputDirectory, { recursive: true, force: true });
+  }
+}
+
+module.exports = { generateEnrollmentPdf, generateEnrollmentDocuments };

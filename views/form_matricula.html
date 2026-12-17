@@ -56,6 +56,13 @@
     .check-label { display: flex; align-items: center; gap: 8px; color: #555; font-size: .9rem; }
     .check-label input { width: 16px; height: 16px; margin: 0; }
     .person-card, .repeat-card { border: 1px solid #e1e6ed; border-radius: 8px; padding: 16px; margin-bottom: 12px; }
+    #cheques-list .repeat-card { padding: 8px 12px; margin-bottom: 6px; }
+    #cheques-list .form-row { align-items: flex-end; gap: 8px; margin-top: 0; }
+    #cheques-list .form-field { min-width: 150px; margin-bottom: 0; }
+    #cheques-list .form-field label { min-width: 0; margin-top: 0; }
+    #cheques-list .form-field .check-label { display: flex; }
+    #cheques-list [data-cheque] { height: 38px; margin: 0; }
+    #cheques-list .check-label input { flex: none; width: 16px; height: 16px; padding: 0; margin: 0; }
     .student-card { border: 1px solid #d9e2ef; border-radius: 10px; padding: 12px; margin-bottom: 16px; }
     .card-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
     .role-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 8px 16px; margin: 8px 0 16px; }
@@ -86,6 +93,8 @@
       .form-card { padding: 14px 16px; }
       .form-row { flex-direction: column; gap: 0; }
       .form-field, .form-field--small { min-width: 100%; max-width: none; }
+      #cheques-list .form-row { align-items: stretch; gap: 8px; }
+      #cheques-list .form-field { min-width: 100%; }
       input, select, textarea { font-size: 1rem; }
       .actions { flex-direction: column; }
       .actions .btn { width: 100%; }
@@ -249,7 +258,7 @@
           <div id="cheques-list"></div>
           <div class="form-row" style="margin-top:14px">
             <div class="form-field form-field--small"><label for="total-cheques">Total de cheques</label><input id="total-cheques" type="number" value="11" min="0" readonly></div>
-            <div class="form-field"><label for="monto-total">Monto total</label><input id="monto-total" type="number" min="0"></div>
+            <div class="form-field"><label for="monto-total">Monto total</label><input id="monto-total" data-pesos inputmode="numeric" pattern="\$?(\d+|\d{1,3}(\.\d{3})+)" title="Ingrese un monto en pesos sin decimales"></div>
           </div>
         </div>
       </section>
@@ -349,7 +358,7 @@
         <div class="form-field"><label>Mes</label><input data-cheque="mes" readonly></div>
         <div class="form-field">
           <label class="check-label hidden cheque-repeat-option"><input type="checkbox" data-cheque-repeat="monto">Repetir monto</label>
-          <label>Monto</label><input data-cheque="monto" type="number" min="0">
+          <label>Monto</label><input data-cheque="monto" data-pesos inputmode="numeric" pattern="\$?(\d+|\d{1,3}(\.\d{3})+)" title="Ingrese un monto en pesos sin decimales">
         </div>
         <div class="form-field">
           <label class="check-label hidden cheque-repeat-option"><input type="checkbox" data-cheque-repeat="fecha">Repetir día</label>
@@ -697,7 +706,24 @@
 
     function setInput(selector, inputValue) {
       const element = $(selector);
-      if (element) element.value = inputValue == null ? '' : inputValue;
+      if (element) {
+        element.value = inputValue == null ? '' : inputValue;
+        if (element.matches('[data-pesos]')) formatPesos(element);
+      }
+    }
+
+    function pesosDigits(value) {
+      return /^\$?(?:\d+|\d{1,3}(?:\.\d{3})+)$/.test(value)
+        ? value.replace(/[$.]/g, '') : null;
+    }
+
+    function formatPesos(input) {
+      const digits = pesosDigits(input.value);
+      if (digits !== null) input.value = `$${digits.replace(/\B(?=(\d{3})+(?!\d))/g, '.')}`;
+    }
+
+    function pesosValue(input) {
+      return pesosDigits(input.value) ?? input.value;
     }
 
     function setPersonData(card, person = {}) {
@@ -742,7 +768,8 @@
           input.type === 'checkbox' ? input.checked :
             (prefix === 'conviviente' && input.dataset[prefix] === 'tipo_relacion') ||
             (prefix === 'contacto' && input.dataset[prefix] === 'relacion')
-              ? relationValue(row, `[data-${prefix}="${input.dataset[prefix]}"]`) : input.value,
+              ? relationValue(row, `[data-${prefix}="${input.dataset[prefix]}"]`) :
+            input.matches('[data-pesos]') ? pesosValue(input) : input.value,
         ])),
         ...(prefix === 'conviviente' || prefix === 'contacto' ? {
           relationSelection: row.querySelector(`[data-${prefix}="${prefix === 'conviviente' ? 'tipo_relacion' : 'relacion'}"]`).value,
@@ -752,7 +779,8 @@
     }
 
     function serializeDraft() {
-      const readValue = (input) => input.type === 'checkbox' ? input.checked : input.value;
+      const readValue = (input) => input.type === 'checkbox' ? input.checked :
+        input.matches('[data-pesos]') ? pesosValue(input) : input.value;
       const staticFields = Object.fromEntries(
         $$('#matricula-form input[id], #matricula-form select[id], #matricula-form textarea[id]')
           .filter((input) => !input.closest('.student-card') && input.id !== 'id-organizacion')
@@ -885,7 +913,10 @@
       rows.slice(1).forEach((row) => {
         const amount = row.querySelector('[data-cheque="monto"]');
         amount.readOnly = repeating;
-        if (repeating) amount.value = firstAmount.value;
+        if (repeating) {
+          amount.value = firstAmount.value;
+          formatPesos(amount);
+        }
       });
     }
 
@@ -1022,7 +1053,10 @@
           const input = document.getElementById(id);
           if (input && id !== 'select-matricula' && !input.closest('.student-card')) {
             if (input.type === 'checkbox') input.checked = Boolean(fieldValue);
-            else input.value = fieldValue == null ? '' : fieldValue;
+            else {
+              input.value = fieldValue == null ? '' : fieldValue;
+              if (input.matches('[data-pesos]')) formatPesos(input);
+            }
           } else {
             const field = studentCards()[0].querySelector(`[data-student-field="${CSS.escape(id)}"]`);
             if (!field) return;
@@ -1312,6 +1346,7 @@
         const field = input.dataset[prefix];
         if (input.type === 'date') input.value = data[field] ? String(data[field]).slice(0, 10) : '';
         else input.value = data[field] == null ? '' : data[field];
+        if (input.matches('[data-pesos]')) formatPesos(input);
       }
       if (prefix === 'conviviente' || prefix === 'contacto') {
         const field = prefix === 'conviviente' ? 'tipo_relacion' : 'relacion';
@@ -1334,6 +1369,7 @@
           const field = input.dataset[prefix];
           result[field] = ((prefix === 'conviviente' && field === 'tipo_relacion') || (prefix === 'contacto' && field === 'relacion'))
             ? (relationValue(row, `[data-${prefix}="${field}"]`) || null) :
+            input.matches('[data-pesos]') ? (input.value === '' ? null : Number(pesosValue(input))) :
             input.type === 'number' ? (input.value === '' ? null : Number(input.value)) :
             input.type === 'date' ? (input.value || null) : (input.value.trim() || null);
         });
@@ -1571,6 +1607,9 @@
       $('#generate-pdf-button').disabled = true;
       try {
         await saveDraftNow();
+        if ($$('[data-pesos]').some((input) => input.value && pesosDigits(input.value) === null)) {
+          throw new Error('Ingrese los montos en pesos sin decimales ni valores negativos.');
+        }
         const students = studentCards();
         const parents = $$('.person-card').filter((card) =>
           card.dataset.personId || card.querySelector('[data-person="nombre_completo"]').value.trim()
@@ -1676,7 +1715,7 @@
             curso: courseValue(card),
           }))],
           total_cheques: chequeMonths.length,
-          monto_total: value('#monto-total') ? Number(value('#monto-total')) : chequeRows.reduce((total, item) => total + (Number(item.monto) || 0), 0),
+          monto_total: value('#monto-total') ? Number(pesosValue($('#monto-total'))) : chequeRows.reduce((total, item) => total + (Number(item.monto) || 0), 0),
           banco: optionalValue('#banco'),
           cuenta_corriente: optionalValue('#cuenta-corriente'),
           nombre_titular_cuenta: optionalValue('#titular'),
@@ -1794,6 +1833,15 @@
       $('#select-matricula').value = '';
       resetStudents();
       scheduleDraftSave();
+    });
+    $('#matricula-form').addEventListener('focusin', (event) => {
+      if (event.target.matches('[data-pesos]:not([readonly])')) {
+        const digits = pesosDigits(event.target.value);
+        if (digits !== null) event.target.value = digits;
+      }
+    });
+    $('#matricula-form').addEventListener('focusout', (event) => {
+      if (event.target.matches('[data-pesos]')) formatPesos(event.target);
     });
     $('#matricula-form').addEventListener('input', (event) => {
       const chequeRow = event.target.closest('#cheques-list .repeat-card');

@@ -13,10 +13,11 @@ test('el formulario inicializa, restaura y guarda la ficha de cada estudiante', 
     const html = readFileSync(join(__dirname, '../views/form_matricula.html'), 'utf8');
     const browserTest = readFileSync(join(__dirname, 'form_matricula.browser.js'), 'utf8');
     const fixture = html
+      .replace('<link rel="stylesheet" href="/styles.css">', `<style>${readFileSync(join(__dirname, '../views/styles.css'), 'utf8')}</style>`)
       .replace('  <script>\n    const params', `  <script>\n${browserTest}\n  </script>\n  <script>\n    const params`);
     const file = join(directory, 'form.html');
     writeFileSync(file, fixture);
-    const args = ['--headless', '--disable-gpu', '--disable-extensions', '--no-first-run',
+    const args = ['--headless', '--disable-gpu', '--disable-extensions', '--no-first-run', '--window-size=1440,1000',
       `--user-data-dir=${join(directory, 'profile')}`, '--virtual-time-budget=10000', '--dump-dom', pathToFileURL(file).href];
     if (process.getuid?.() === 0) args.unshift('--no-sandbox');
     const result = spawnSync(process.env.CHROME_BIN || 'google-chrome', args, { encoding: 'utf8', timeout: 30000 });

@@ -420,3 +420,21 @@ Las filas de cheques son más compactas y alinean sus campos cuando comparten un
 
 Implementation Status: Implemented (branch F015c)
 Manual Test Status: Pending
+
+
+# F016
+## Description:
+- En views/form_matricula:
+    - Boton Guardar datos:
+        - Cada vez que el formulario es desplegado, se debe verificar si los datos recuperados coinciden con los datos en base de datos. Si no hay coincidencia, el boton debe quedar habilitado. Si no, queda desahibilitado
+        - Si se realiza un cambio en cualquier informacion, el boton debe activarse
+        - Si el boton esta ativado, y se hace click sobre el, inmediatamente el boton queda deshabilitado, y un texto arriba del boton debe indicar al usuario que los datos se estan guardando, y cuando los datos se encuentren guardados en la base de datos, el texto debe indicar el estado actual.
+        - Si el boton se habilita, debe desaparecer el texto de estado de la base de datos.
+    - Limpiar para nueva matricula.
+        Al hacer click, debe aparcerer un aviso y pedir confirmacion.
+    - Guardar y Generar documentos PDF.
+        Solo se debe generar documentos. Para guardar informacion existe otro boton.
+- Generacion de Documentos:
+    - no incluir el mes de los cheques, ya que esa informacion ya esta en el documento.
+    - Los documentos se deben generar por separado, se debe mostrar una lista de los documentos generados, un boton para descargar cada uno, un boton para descargarlos todos, y un checkbox para consolidar todos en un solo documento (que se lleva a efecto al descargar)
+    - En el proceso de generacion de los pdfs, se debe generar una copia de cada documento sin llenar, una documento solo con la informacion y luego hacer un merge entre documentos. Este ultimo es el que debe quedar disponible para descargar. Los otros documentos deben quedar en una carpeta temporal del proyecto

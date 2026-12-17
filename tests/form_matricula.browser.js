@@ -30,6 +30,10 @@ window.fetch = async (url, options = {}) => {
   let result;
   if (path === '/api/config') result = { apiKey: 'test' };
   else if (path === '/api/matricula/borrador') result = method === 'GET' ? { borrador: null } : {};
+  else if (path === '/api/info_matricula/generar_pdf') result = {
+    documents: [{ name: 'Contrato', filename: 'contrato.pdf', content: 'JVBERi0xLjQ=' }],
+    consolidated: { filename: 'documentos-matricula-2027.pdf', content: 'JVBERi0xLjQ=' },
+  };
   else if (method !== 'GET') result = { ...body, _id: `saved-${++nextId}` };
   else if (path === '/api/personas') result = [
     {
@@ -80,6 +84,7 @@ window.addEventListener('load', async () => {
     assert(!document.querySelector('.person-reference'), 'No deben existir campos de persona vinculada');
     assert(!document.querySelector('.existing-student'), 'No debe mostrarse el selector de estudiante existente');
     assert(!document.querySelector('.existing-person'), 'No deben mostrarse selectores de persona existente');
+    assert(document.querySelector('#save-button').disabled, 'Guardar debe iniciar deshabilitado cuando no hay cambios');
     const first = studentCards()[0];
     const course = studentField(first, 'curso');
     assert([...course.options].map((option) => option.value).join('|') ===
@@ -185,7 +190,14 @@ window.addEventListener('load', async () => {
     assert(restored[0].querySelector('[data-field="acepta_reglamentos"]').checked, 'No se restauró la declaración');
     assert(!restored[1].querySelector('[data-field="acepta_reglamentos"]').checked, 'Las declaraciones deben ser independientes');
 
-    await saveForm({ preventDefault() {} });
+    const saving = saveForm({ preventDefault() {} });
+    assert(document.querySelector('#save-button').disabled &&
+      document.querySelector('#database-status').textContent.includes('Guardando'),
+    'Guardar debe deshabilitarse inmediatamente y mostrar el estado de persistencia');
+    await saving;
+    assert(document.querySelector('#save-button').disabled &&
+      document.querySelector('#database-status').textContent.includes('guardados correctamente'),
+    'Al completar el guardado se debe mostrar el estado actual de la base de datos');
     const healthSaves = requests.filter((request) => request.path === '/api/info_matricula/fichas_salud' && request.method === 'POST');
     assert(healthSaves.length === 2, `Se esperaban dos fichas guardadas: ${document.querySelector('#status').textContent}`);
     const studentSaves = requests.filter((request) => request.path === '/api/personas' && request.method === 'POST');
@@ -636,6 +648,43 @@ window.addEventListener('load', async () => {
       chequeDetails().join('|') === 'Titular histórico|99-9|999|historico@example.com',
     'Al restaurar el borrador de una matrícula deben conservarse los datos históricos del comprobante');
     storedCheques = [];
+
+    await loadMatricula('matricula-1');
+    assert(document.querySelector('#save-button').disabled,
+      'La comparación con los datos recuperados debe mantener Guardar deshabilitado');
+    const databaseWriteCount = requests.filter((request) =>
+      request.method !== 'GET' &&
+      !['/api/matricula/borrador', '/api/info_matricula/generar_pdf'].includes(request.path)).length;
+    const bankInput = document.querySelector('#banco');
+    bankInput.value = 'Cambio pendiente';
+    bankInput.dispatchEvent(new Event('input', { bubbles: true }));
+    assert(!document.querySelector('#save-button').disabled &&
+      document.querySelector('#database-status').textContent === '',
+    'Cualquier cambio debe habilitar Guardar y limpiar el estado de base de datos');
+    await generateDocuments();
+    assert(!requests.some((request) => request.path === '/api/info_matricula/generar_pdf'),
+      'No se deben generar documentos si hay cambios sin guardar');
+    bankInput.value = '';
+    bankInput.dispatchEvent(new Event('input', { bubbles: true }));
+    assert(await generateDocuments(), 'Los documentos deben generarse después de guardar los cambios');
+    assert(requests.filter((request) => request.path === '/api/info_matricula/generar_pdf').length === 1 &&
+      requests.filter((request) => request.method !== 'GET' &&
+        !['/api/matricula/borrador', '/api/info_matricula/generar_pdf'].includes(request.path)).length === databaseWriteCount,
+    'La generación de documentos no debe guardar información en la base de datos');
+    assert(document.querySelectorAll('#generated-documents-list li').length === 1,
+      'Se debe mostrar la lista de documentos generados');
+
+    const previousName = studentCards()[0].querySelector('[data-person="nombre_completo"]').value;
+    const originalConfirm = window.confirm;
+    window.confirm = () => false;
+    document.querySelector('#reset-button').click();
+    assert(studentCards()[0].querySelector('[data-person="nombre_completo"]').value === previousName,
+      'Cancelar la limpieza debe conservar los datos ingresados');
+    window.confirm = () => true;
+    document.querySelector('#reset-button').click();
+    window.confirm = originalConfirm;
+    assert(!studentCards()[0].querySelector('[data-person="nombre_completo"]').value,
+      'La limpieza debe ejecutarse después de confirmar');
 
     const fetchBeforeUnauthorizedTest = window.fetch;
     window.fetch = async () => ({

@@ -1,8 +1,13 @@
 const express = require('express');
+const fs = require('fs/promises');
+const path = require('path');
+const { randomUUID } = require('crypto');
 const router = express.Router();
 const db_support = require('./db_support');
 const apiKeyAuth = require('./apiKeyAuth');
-const { generateEnrollmentPdf } = require('./generar_documentos_matricula');
+const { generateEnrollmentDocuments } = require('./generar_documentos_matricula');
+
+const generatedDocumentsPath = path.join(__dirname, '../tmp/documentos_matricula');
 
 const recursos = {
     matriculas: db_support.matriculasDB,
@@ -113,13 +118,24 @@ router.post('/info_matricula/generar_pdf', apiKeyAuth, async (req, res) => {
             return res.status(400).json({ error: 'No se encontró el comprobante de cheques de estas matrículas.' });
         }
 
-        const buffer = await generateEnrollmentPdf({ records, cheque });
-        res.set({
-            'Content-Type': 'application/pdf',
-            'Content-Disposition': 'attachment; filename="documentos-matricula-2027.pdf"',
-            'Content-Length': buffer.length,
+        const batchId = randomUUID();
+        const outputDirectory = path.join(generatedDocumentsPath, batchId);
+        const { documents, consolidated } = await generateEnrollmentDocuments({
+            records,
+            cheque,
+            outputDirectory,
         });
-        return res.send(buffer);
+        return res.json({
+            documents: documents.map(({ name, filename, buffer }) => ({
+                name,
+                filename,
+                content: buffer.toString('base64'),
+            })),
+            consolidated: {
+                filename: 'documentos-matricula-2027.pdf',
+                content: consolidated.toString('base64'),
+            },
+        });
     } catch (error) {
         console.error(`${tag} Error:`, error);
         return handleError(res, tag, error);

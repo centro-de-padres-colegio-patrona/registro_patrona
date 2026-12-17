@@ -392,3 +392,12 @@ Manual Test Status: Pending
         - Seccion 'Comprobante de cheques':
             - Checkbox 'Consecutivo'
                 Eliminar este checkbox solo para el primer cheque, ya que no aplica
+
+## Solución
+
+Se eliminó el checkbox «Consecutivo» únicamente de la primera fila de cheques. Las filas siguientes mantienen el checkbox y su comportamiento de numeración consecutiva.
+
+## Checklist
+
+Implementation Status: Implemented (branch F015-b)
+Manual Test Status: Pending

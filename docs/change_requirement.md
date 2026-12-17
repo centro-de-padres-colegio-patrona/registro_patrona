@@ -363,3 +363,14 @@ El botón junto al primer monto lo aplica a los once cheques. Requiere un monto 
 
 Implementation Status: Implemented (branch F014a)
 Manual Test Status: Pending
+
+
+# F015:
+
+## Description:
+- En views/form_matricula:
+    - Seccion 'Comprobante de cheques':
+        - Cambiar boton de 'Aplicar este monto a todos los cheques' a un check box. Cambiar texto a 'repetir monto' y ubicar check box sobre 'monto'
+        - Agregar checkbox sobre 'Fecha' con el texto 'repetir dia'. Al marcar el checkbox, se debe repetir el dia en todos los cheques, y variar el mes al consecutivo.
+        - Sobre cada 'Numero de Cheque' agregar el checkbox 'Consecutivo'. Al marcar este checkbox, el numero de cheque toma el numero anterior, y coloca es numero mas uno.
+

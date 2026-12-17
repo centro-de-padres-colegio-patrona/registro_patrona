@@ -1,0 +1,58 @@
+﻿id;pagina;x;y;ancho_max;alto_max;ancho_linea;tipo;observacion
+cc_alumnos;1;131.4;226.9;198.8;18.0;198.1;texto;Nombre(s) del/los alumno(s) por quienes se entregan los cheques.
+cc_cursos;1;375.8;226.9;194.2;18.0;66.2;texto;Curso(s) del/los alumno(s) en 2027.
+cc_cantidad_cheques;1;145.7;252.2;22.1;18.0;22.1;texto;Cantidad de cheques entregados (número, ej. 11).
+cc_monto_total;1;296.6;252.2;118.4;18.0;118.4;texto;"Monto total en pesos (sólo cifra; el ""$"" y ""pesos"" ya están impresos)."
+cc_banco;1;264.8;302.9;305.2;18.0;187.1;texto;Banco emisor de los cheques.
+cc_cuenta_corriente;1;137.2;328.1;432.8;18.0;308.1;texto;Número de cuenta corriente.
+cc_titular_nombre;1;234.0;353.4;336.0;18.0;209.1;texto;Nombre del titular de la cuenta corriente.
+cc_titular_rut;1;71.5;378.7;138.2;18.0;137.5;texto;RUT del titular de la cuenta.
+cc_titular_telefono;1;257.3;378.7;312.7;18.0;181.6;texto;Teléfono de contacto del titular.
+cc_titular_correo;1;86.2;403.3;483.8;18.0;352.2;texto;Correo electrónico del titular.
+cc_mar_monto;1;122.6;489.4;82.0;11.2;;celda;"Monto del cheque – mensualidad de marzo. Celda de tabla (la guía ""____"" impresa queda dentro)."
+cc_mar_fecha;1;206.7;489.4;75.8;11.2;;celda;"Fecha del cheque (días permitidos 01, 05, 10, 20, 25, 30) – mensualidad de marzo. Celda de tabla (la guía ""____"" impresa queda dentro)."
+cc_mar_ncheque;1;284.6;489.4;104.2;11.2;;celda;"Número de serie del cheque – mensualidad de marzo. Celda de tabla (la guía ""____"" impresa queda dentro)."
+cc_mar_obs;1;390.9;489.4;168.1;11.2;;celda;"Observaciones – mensualidad de marzo. Celda de tabla (la guía ""____"" impresa queda dentro)."
+cc_abr_monto;1;122.6;502.6;82.0;12.2;;celda;"Monto del cheque – mensualidad de abril. Celda de tabla (la guía ""____"" impresa queda dentro)."
+cc_abr_fecha;1;206.7;502.6;75.8;12.2;;celda;"Fecha del cheque (días permitidos 01, 05, 10, 20, 25, 30) – mensualidad de abril. Celda de tabla (la guía ""____"" impresa queda dentro)."
+cc_abr_ncheque;1;284.6;502.6;104.2;12.2;;celda;"Número de serie del cheque – mensualidad de abril. Celda de tabla (la guía ""____"" impresa queda dentro)."
+cc_abr_obs;1;390.9;502.6;168.1;12.2;;celda;"Observaciones – mensualidad de abril. Celda de tabla (la guía ""____"" impresa queda dentro)."
+cc_may_monto;1;122.6;516.9;82.0;11.0;;celda;"Monto del cheque – mensualidad de mayo. Celda de tabla (la guía ""____"" impresa queda dentro)."
+cc_may_fecha;1;206.7;516.9;75.8;11.0;;celda;"Fecha del cheque (días permitidos 01, 05, 10, 20, 25, 30) – mensualidad de mayo. Celda de tabla (la guía ""____"" impresa queda dentro)."
+cc_may_ncheque;1;284.6;516.9;104.2;11.0;;celda;"Número de serie del cheque – mensualidad de mayo. Celda de tabla (la guía ""____"" impresa queda dentro)."
+cc_may_obs;1;390.9;516.9;168.1;11.0;;celda;"Observaciones – mensualidad de mayo. Celda de tabla (la guía ""____"" impresa queda dentro)."
+cc_jun_monto;1;122.6;530.0;82.0;11.1;;celda;"Monto del cheque – mensualidad de junio. Celda de tabla (la guía ""____"" impresa queda dentro)."
+cc_jun_fecha;1;206.7;530.0;75.8;11.1;;celda;"Fecha del cheque (días permitidos 01, 05, 10, 20, 25, 30) – mensualidad de junio. Celda de tabla (la guía ""____"" impresa queda dentro)."
+cc_jun_ncheque;1;284.6;530.0;104.2;11.1;;celda;"Número de serie del cheque – mensualidad de junio. Celda de tabla (la guía ""____"" impresa queda dentro)."
+cc_jun_obs;1;390.9;530.0;168.1;11.1;;celda;"Observaciones – mensualidad de junio. Celda de tabla (la guía ""____"" impresa queda dentro)."
+cc_jul_monto;1;122.6;543.2;82.0;11.0;;celda;"Monto del cheque – mensualidad de julio. Celda de tabla (la guía ""____"" impresa queda dentro)."
+cc_jul_fecha;1;206.7;543.2;75.8;11.0;;celda;"Fecha del cheque (días permitidos 01, 05, 10, 20, 25, 30) – mensualidad de julio. Celda de tabla (la guía ""____"" impresa queda dentro)."
+cc_jul_ncheque;1;284.6;543.2;104.2;11.0;;celda;"Número de serie del cheque – mensualidad de julio. Celda de tabla (la guía ""____"" impresa queda dentro)."
+cc_jul_obs;1;390.9;543.2;168.1;11.0;;celda;"Observaciones – mensualidad de julio. Celda de tabla (la guía ""____"" impresa queda dentro)."
+cc_ago_monto;1;122.6;556.3;82.0;11.1;;celda;"Monto del cheque – mensualidad de agosto. Celda de tabla (la guía ""____"" impresa queda dentro)."
+cc_ago_fecha;1;206.7;556.3;75.8;11.1;;celda;"Fecha del cheque (días permitidos 01, 05, 10, 20, 25, 30) – mensualidad de agosto. Celda de tabla (la guía ""____"" impresa queda dentro)."
+cc_ago_ncheque;1;284.6;556.3;104.2;11.1;;celda;"Número de serie del cheque – mensualidad de agosto. Celda de tabla (la guía ""____"" impresa queda dentro)."
+cc_ago_obs;1;390.9;556.3;168.1;11.1;;celda;"Observaciones – mensualidad de agosto. Celda de tabla (la guía ""____"" impresa queda dentro)."
+cc_sep_monto;1;122.6;569.5;82.0;11.1;;celda;"Monto del cheque – mensualidad de septiembre. Celda de tabla (la guía ""____"" impresa queda dentro)."
+cc_sep_fecha;1;206.7;569.5;75.8;11.1;;celda;"Fecha del cheque (días permitidos 01, 05, 10, 20, 25, 30) – mensualidad de septiembre. Celda de tabla (la guía ""____"" impresa queda dentro)."
+cc_sep_ncheque;1;284.6;569.5;104.2;11.1;;celda;"Número de serie del cheque – mensualidad de septiembre. Celda de tabla (la guía ""____"" impresa queda dentro)."
+cc_sep_obs;1;390.9;569.5;168.1;11.1;;celda;"Observaciones – mensualidad de septiembre. Celda de tabla (la guía ""____"" impresa queda dentro)."
+cc_oct_monto;1;122.6;582.7;82.0;11.0;;celda;"Monto del cheque – mensualidad de octubre. Celda de tabla (la guía ""____"" impresa queda dentro)."
+cc_oct_fecha;1;206.7;582.7;75.8;11.0;;celda;"Fecha del cheque (días permitidos 01, 05, 10, 20, 25, 30) – mensualidad de octubre. Celda de tabla (la guía ""____"" impresa queda dentro)."
+cc_oct_ncheque;1;284.6;582.7;104.2;11.0;;celda;"Número de serie del cheque – mensualidad de octubre. Celda de tabla (la guía ""____"" impresa queda dentro)."
+cc_oct_obs;1;390.9;582.7;168.1;11.0;;celda;"Observaciones – mensualidad de octubre. Celda de tabla (la guía ""____"" impresa queda dentro)."
+cc_nov_monto;1;122.6;595.8;82.0;11.1;;celda;"Monto del cheque – mensualidad de noviembre. Celda de tabla (la guía ""____"" impresa queda dentro)."
+cc_nov_fecha;1;206.7;595.8;75.8;11.1;;celda;"Fecha del cheque (días permitidos 01, 05, 10, 20, 25, 30) – mensualidad de noviembre. Celda de tabla (la guía ""____"" impresa queda dentro)."
+cc_nov_ncheque;1;284.6;595.8;104.2;11.1;;celda;"Número de serie del cheque – mensualidad de noviembre. Celda de tabla (la guía ""____"" impresa queda dentro)."
+cc_nov_obs;1;390.9;595.8;168.1;11.1;;celda;"Observaciones – mensualidad de noviembre. Celda de tabla (la guía ""____"" impresa queda dentro)."
+cc_dic_monto;1;122.6;609.0;82.0;11.0;;celda;"Monto del cheque – mensualidad de diciembre. Celda de tabla (la guía ""____"" impresa queda dentro)."
+cc_dic_fecha;1;206.7;609.0;75.8;11.0;;celda;"Fecha del cheque (días permitidos 01, 05, 10, 20, 25, 30) – mensualidad de diciembre. Celda de tabla (la guía ""____"" impresa queda dentro)."
+cc_dic_ncheque;1;284.6;609.0;104.2;11.0;;celda;"Número de serie del cheque – mensualidad de diciembre. Celda de tabla (la guía ""____"" impresa queda dentro)."
+cc_dic_obs;1;390.9;609.0;168.1;11.0;;celda;"Observaciones – mensualidad de diciembre. Celda de tabla (la guía ""____"" impresa queda dentro)."
+cc_ene_monto;1;122.6;622.0;82.0;11.2;;celda;"Monto del cheque – mensualidad de enero. Celda de tabla (la guía ""____"" impresa queda dentro)."
+cc_ene_fecha;1;206.7;622.0;75.8;11.2;;celda;"Fecha del cheque (días permitidos 01, 05, 10, 20, 25, 30) – mensualidad de enero. Celda de tabla (la guía ""____"" impresa queda dentro)."
+cc_ene_ncheque;1;284.6;622.0;104.2;11.2;;celda;"Número de serie del cheque – mensualidad de enero. Celda de tabla (la guía ""____"" impresa queda dentro)."
+cc_ene_obs;1;390.9;622.0;168.1;11.2;;celda;"Observaciones – mensualidad de enero. Celda de tabla (la guía ""____"" impresa queda dentro)."
+cc_firma_apoderado;1;118.6;750.7;165.2;60.0;165.2;firma;Nombre y firma de madre, padre o tutor legal (manuscrito).
+cc_firma_colegio;1;327.7;750.7;170.6;60.0;170.6;firma;"Recibido colegio: firma y timbre (manuscrito; no autocompletar)."
+cc_fecha;1;76.1;906.6;493.9;18.0;115.4;texto;Fecha de entrega del comprobante.

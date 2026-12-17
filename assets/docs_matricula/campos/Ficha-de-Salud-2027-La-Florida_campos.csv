@@ -1,0 +1,65 @@
+﻿id;pagina;x;y;ancho_max;alto_max;ancho_linea;tipo;observacion
+fs_est_nombre;1;209.5;142.2;339.4;18.0;252.2;texto;1. Estudiante: nombre completo.
+fs_est_rut;1;145.1;164.7;403.8;18.0;252.0;texto;1. RUT del estudiante.
+fs_est_fnac_dia;1;220.7;187.2;22.3;18.0;22.0;texto;1. Fecha de nacimiento: día (dd).
+fs_est_fnac_mes;1;252.3;187.2;22.4;18.0;21.9;texto;1. Fecha de nacimiento: mes (mm).
+fs_est_fnac_anio;1;284.0;187.2;264.9;18.0;32.8;texto;1. Fecha de nacimiento: año (aaaa).
+fs_est_curso;1;185.5;209.7;363.4;18.0;252.2;texto;1. Curso / nivel 2027.
+fs_est_domicilio;1;169.8;232.2;379.1;18.0;252.1;texto;1. Domicilio.
+fs_est_telefono;1;352.0;254.7;196.9;18.0;120.6;texto;1. Teléfono de contacto del estudiante (si corresponde).
+fs_apod_nombre;1;209.5;299.7;339.4;18.0;252.2;texto;2. Apoderado/a: nombre completo.
+fs_apod_relacion;1;246.1;322.1;302.8;18.0;208.4;texto;2. Relación con el estudiante.
+fs_apod_telefono;1;222.0;344.7;326.9;18.0;126.0;texto;2. Teléfono de contacto del apoderado.
+fs_apod_correo;1;211.0;367.1;337.9;18.0;252.1;texto;2. Correo electrónico del apoderado.
+fs_procesos_inflamatorios_si;1;489.8;468.1;25.8;20.4;;marca;"3. Procesos inflamatorios o infecciones: marcar ""X"" en SÍ."
+fs_procesos_inflamatorios_no;1;518.1;468.1;29.8;20.4;;marca;"3. Procesos inflamatorios o infecciones: marcar ""X"" en NO."
+fs_alergia_si;1;489.8;491.0;25.8;20.5;;marca;"3. Alergia: marcar ""X"" en SÍ."
+fs_alergia_no;1;518.1;491.0;29.8;20.5;;marca;"3. Alergia: marcar ""X"" en NO."
+fs_alergia_detalle;1;254.5;491.0;232.8;20.5;;texto;3. Alergia: especificar en el espacio libre a la derecha del texto de la fila.
+fs_agudeza_visual_si;1;489.8;514.0;25.8;20.6;;marca;"3. Disminución de la agudeza visual: marcar ""X"" en SÍ."
+fs_agudeza_visual_no;1;518.1;514.0;29.8;20.6;;marca;"3. Disminución de la agudeza visual: marcar ""X"" en NO."
+fs_hipoacusia_si;1;489.8;537.1;25.8;20.4;;marca;"3. Hipoacusia: marcar ""X"" en SÍ."
+fs_hipoacusia_no;1;518.1;537.1;29.8;20.4;;marca;"3. Hipoacusia: marcar ""X"" en NO."
+fs_convulsiones_si;1;489.8;560.0;25.8;20.5;;marca;"3. Convulsiones: marcar ""X"" en SÍ."
+fs_convulsiones_no;1;518.1;560.0;29.8;20.5;;marca;"3. Convulsiones: marcar ""X"" en NO."
+fs_osteoarticulares_si;1;489.8;583.0;25.8;20.4;;marca;"3. Dificultades osteoarticulares: marcar ""X"" en SÍ."
+fs_osteoarticulares_no;1;518.1;583.0;29.8;20.4;;marca;"3. Dificultades osteoarticulares: marcar ""X"" en NO."
+fs_osteoarticulares_detalle;1;247.0;583.0;240.3;20.4;;texto;3. Dificultades osteoarticulares: especificar en el espacio libre a la derecha del texto de la fila.
+fs_neuromusculares_si;1;489.8;605.9;25.8;20.6;;marca;"3. Dificultades neuromusculares: marcar ""X"" en SÍ."
+fs_neuromusculares_no;1;518.1;605.9;29.8;20.6;;marca;"3. Dificultades neuromusculares: marcar ""X"" en NO."
+fs_neuromusculares_detalle;1;250.0;605.9;237.3;20.6;;texto;3. Dificultades neuromusculares: especificar en el espacio libre a la derecha del texto de la fila.
+fs_diabetes_si;1;489.8;651.9;25.8;20.5;;marca;"3. Diabetes: marcar ""X"" en SÍ."
+fs_diabetes_no;1;518.1;651.9;29.8;20.5;;marca;"3. Diabetes: marcar ""X"" en NO."
+fs_cardiopatias_si;1;489.8;674.9;25.8;20.6;;marca;"3. Cardiopatías: marcar ""X"" en SÍ."
+fs_cardiopatias_no;1;518.1;674.9;29.8;20.6;;marca;"3. Cardiopatías: marcar ""X"" en NO."
+fs_asma_si;1;489.8;698.0;25.8;20.4;;marca;"3. Asma: marcar ""X"" en SÍ."
+fs_asma_no;1;518.1;698.0;29.8;20.4;;marca;"3. Asma: marcar ""X"" en NO."
+fs_otras_enfermedades_si;1;489.8;720.9;25.8;20.5;;marca;"3. Otras enfermedades: marcar ""X"" en SÍ."
+fs_otras_enfermedades_no;1;518.1;720.9;29.8;20.5;;marca;"3. Otras enfermedades: marcar ""X"" en NO."
+fs_otras_enfermedades_detalle;1;183.0;720.9;304.3;20.5;;texto;3. Otras enfermedades: especificar en el espacio libre a la derecha del texto de la fila.
+fs_fracturas_si;1;489.8;766.9;25.8;20.5;;marca;"3. Fracturas: marcar ""X"" en SÍ."
+fs_fracturas_no;1;518.1;766.9;29.8;20.5;;marca;"3. Fracturas: marcar ""X"" en NO."
+fs_esguinces_si;1;489.8;789.9;25.8;20.5;;marca;"3. Esguinces o luxaciones: marcar ""X"" en SÍ."
+fs_esguinces_no;1;518.1;789.9;29.8;20.5;;marca;"3. Esguinces o luxaciones: marcar ""X"" en NO."
+fs_otras_lesiones_si;1;489.8;812.9;25.8;43.0;;marca;"3. Otras lesiones recientes: marcar ""X"" en SÍ."
+fs_otras_lesiones_no;1;518.1;812.9;29.8;43.0;;marca;"3. Otras lesiones recientes: marcar ""X"" en NO."
+fs_otras_lesiones_detalle;1;64.1;827.4;423.2;28.5;;texto;3. Otras lesiones recientes: especificar (área bajo el título de la fila, admite 2 líneas).
+fs_intervenciones_si;1;489.8;858.4;25.8;43.0;;marca;"3. Intervenciones quirúrgicas: marcar ""X"" en SÍ."
+fs_intervenciones_no;1;518.1;858.4;29.8;43.0;;marca;"3. Intervenciones quirúrgicas: marcar ""X"" en NO."
+fs_intervenciones_detalle;1;64.1;872.9;423.2;28.5;;texto;3. Intervenciones quirúrgicas: especificar (área bajo el título de la fila, admite 2 líneas).
+fs_otra_situacion_si;1;489.8;903.9;25.8;20.4;;marca;"3. Otra situación particular determinada por el médico: marcar ""X"" en SÍ."
+fs_otra_situacion_no;1;518.1;903.9;29.8;20.4;;marca;"3. Otra situación particular determinada por el médico: marcar ""X"" en NO."
+fs_otra_situacion_detalle;1;354.5;903.9;132.8;20.4;;texto;3. Otra situación particular determinada por el médico: especificar en el espacio libre a la derecha del texto de la fila.
+fs_seguro_si;2;121.1;143.1;9.5;11.0;;casilla;4. ¿Seguro de salud privado? Marcar Sí. (casilla ☐).
+fs_seguro_no;2;143.4;143.1;9.5;11.0;;casilla;4. ¿Seguro de salud privado? Marcar No. (casilla ☐).
+fs_isapre;2;85.1;308.6;9.5;11.0;;casilla;5. Cobertura de salud: marcar Isapre. (casilla ☐).
+fs_fonasa;2;187.2;308.6;9.5;11.0;;casilla;5. Cobertura de salud: marcar Fonasa. (casilla ☐).
+fs_centro_convenio;2;85.1;179.6;441.7;16.9;;texto;4. Nombre del centro donde posee convenio (sólo si tiene seguro).
+fs_centro_emergencia;2;85.1;239.2;441.7;16.9;;texto;4. Centro asistencial al que debe ser trasladado en caso de emergencia.
+fs_cert_hijo;2;314.3;346.1;195.5;18.0;195.5;texto;6. Nombre del hijo(a) en la autorización de Educación Física.
+fs_cert_curso;2;538.1;346.1;57.6;18.0;57.6;texto;6. Curso del hijo(a). Las líneas de puntos llegan casi al borde de la hoja.
+fs_firma;2;152.7;572.2;137.1;18.0;137.1;firma;7. Firma del apoderado (manuscrita).
+fs_firma_rut;2;140.0;594.6;408.9;18.0;148.1;texto;7. RUT del apoderado.
+fs_fecha_dia;2;153.0;617.2;22.4;18.0;22.1;texto;7. Fecha: día.
+fs_fecha_mes;2;184.6;617.2;22.4;18.0;22.1;texto;7. Fecha: mes.
+fs_fecha_anio;2;216.2;617.2;332.7;18.0;32.9;texto;7. Fecha: año.

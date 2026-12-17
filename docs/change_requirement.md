@@ -401,3 +401,13 @@ Se eliminó el checkbox «Consecutivo» únicamente de la primera fila de cheque
 
 Implementation Status: Implemented (branch F015-b)
 Manual Test Status: Pending
+
+
+# F015c
+## Description:
+- En views/form_matricula:
+    - Seccion 'Comprobante de cheques':
+            - Alineacion   
+                - Mes, Monto, Fecha, numero de cheque, Observaciones, y sus respectivos text boxs, deben estar a la misma altura. 
+            - La altura del frame de la informacion de cada cheque debe reducirse.
+            - El formato del monto debe ser en pesos, sin decimales. Ejemplo $260.000

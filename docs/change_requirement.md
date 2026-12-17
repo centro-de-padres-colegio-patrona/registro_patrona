@@ -447,3 +447,11 @@ Las plantillas, capas de datos y documentos compaginados se conservan en `tmp/do
 
 Implementation Status: Implemented (branch F016)
 Manual Test Status: Pending
+
+
+
+# F017: informe_campos
+
+## Description: 
+
+- Se agregan los informes de campos, que parametrizan los campos a completar en cada documento

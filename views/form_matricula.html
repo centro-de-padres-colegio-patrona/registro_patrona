@@ -867,7 +867,7 @@
         const row = addRepeatRow('cheques-list', { ...byMonth.get(month), mes: month });
         if (index === 0) {
           $$('.cheque-repeat-option', row).forEach((option) => option.classList.remove('hidden'));
-          $('[data-cheque-consecutivo]', row).disabled = true;
+          $('[data-cheque-consecutivo]', row).closest('label').remove();
         }
       });
     }

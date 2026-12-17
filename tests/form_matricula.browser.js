@@ -465,7 +465,8 @@ window.addEventListener('load', async () => {
     chequeRows()[0].querySelector('[data-cheque="fecha"]').value = '2027-03-05';
     chequeRows()[0].querySelector('[data-cheque="fecha"]').dispatchEvent(new Event('input', { bubbles: true }));
     const consecutive = chequeRows().map((row) => row.querySelector('[data-cheque-consecutivo]'));
-    assert(consecutive[0].disabled, 'El primer cheque no puede tomar el número de una fila anterior');
+    assert(!consecutive[0] && consecutive.slice(1).every(Boolean),
+      'El primer cheque no debe mostrar consecutivo y los demás sí');
     chequeRows()[0].querySelector('[data-cheque="numero_cheque"]').value = '1001';
     consecutive[1].checked = true;
     consecutive[1].dispatchEvent(new Event('change', { bubbles: true }));

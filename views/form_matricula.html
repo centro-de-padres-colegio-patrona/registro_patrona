@@ -347,9 +347,18 @@
     <div class="repeat-card">
       <div class="form-row">
         <div class="form-field"><label>Mes</label><input data-cheque="mes" readonly></div>
-        <div class="form-field"><label>Monto</label><input data-cheque="monto" type="number" min="0"><button type="button" class="btn hidden apply-cheque-amount">Aplicar este monto a todos los cheques</button></div>
-        <div class="form-field"><label>Fecha</label><input data-cheque="fecha" type="date"></div>
-        <div class="form-field"><label>Número de cheque</label><input data-cheque="numero_cheque"></div>
+        <div class="form-field">
+          <label class="check-label hidden cheque-repeat-option"><input type="checkbox" data-cheque-repeat="monto">Repetir monto</label>
+          <label>Monto</label><input data-cheque="monto" type="number" min="0">
+        </div>
+        <div class="form-field">
+          <label class="check-label hidden cheque-repeat-option"><input type="checkbox" data-cheque-repeat="fecha">Repetir día</label>
+          <label>Fecha</label><input data-cheque="fecha" type="date">
+        </div>
+        <div class="form-field">
+          <label class="check-label"><input type="checkbox" data-cheque-consecutivo>Consecutivo</label>
+          <label>Número de cheque</label><input data-cheque="numero_cheque">
+        </div>
         <div class="form-field"><label>Observaciones</label><input data-cheque="observaciones"></div>
       </div>
     </div>
@@ -856,8 +865,67 @@
       list.replaceChildren();
       chequeMonths.forEach((month, index) => {
         const row = addRepeatRow('cheques-list', { ...byMonth.get(month), mes: month });
-        if (index === 0) $('.apply-cheque-amount', row).classList.remove('hidden');
+        if (index === 0) {
+          $$('.cheque-repeat-option', row).forEach((option) => option.classList.remove('hidden'));
+          $('[data-cheque-consecutivo]', row).disabled = true;
+        }
       });
+    }
+
+    function chequeRows() {
+      return $$('.repeat-card', $('#cheques-list'));
+    }
+
+    function repeatChequeAmount() {
+      const rows = chequeRows();
+      const firstAmount = rows[0]?.querySelector('[data-cheque="monto"]');
+      if (!firstAmount) return;
+      const repeating = rows[0].querySelector('[data-cheque-repeat="monto"]').checked;
+      if (repeating && !firstAmount.checkValidity()) return;
+      rows.slice(1).forEach((row) => {
+        const amount = row.querySelector('[data-cheque="monto"]');
+        amount.readOnly = repeating;
+        if (repeating) amount.value = firstAmount.value;
+      });
+    }
+
+    function repeatedChequeDate(value, offset) {
+      const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+      if (!match) return '';
+      const year = Number(match[1]);
+      const month = Number(match[2]) - 1 + offset;
+      const day = Number(match[3]);
+      const targetYear = year + Math.floor(month / 12);
+      const targetMonth = ((month % 12) + 12) % 12;
+      const lastDay = new Date(Date.UTC(targetYear, targetMonth + 1, 0)).getUTCDate();
+      return `${targetYear}-${String(targetMonth + 1).padStart(2, '0')}-${String(Math.min(day, lastDay)).padStart(2, '0')}`;
+    }
+
+    function repeatChequeDate() {
+      const rows = chequeRows();
+      const firstDate = rows[0]?.querySelector('[data-cheque="fecha"]');
+      if (!firstDate) return;
+      const repeating = rows[0].querySelector('[data-cheque-repeat="fecha"]').checked;
+      rows.slice(1).forEach((row, index) => {
+        const date = row.querySelector('[data-cheque="fecha"]');
+        date.readOnly = repeating;
+        if (repeating) date.value = repeatedChequeDate(firstDate.value, index + 1);
+      });
+    }
+
+    function updateConsecutiveChequeNumbers(startIndex = 1) {
+      const rows = chequeRows();
+      for (let index = Math.max(1, startIndex); index < rows.length; index += 1) {
+        const row = rows[index];
+        const checkbox = row.querySelector('[data-cheque-consecutivo]');
+        const number = row.querySelector('[data-cheque="numero_cheque"]');
+        number.readOnly = checkbox.checked;
+        if (!checkbox.checked) continue;
+        const previous = rows[index - 1].querySelector('[data-cheque="numero_cheque"]').value;
+        const parsed = /^\d+$/.test(previous) ? Number(previous) : NaN;
+        number.value = Number.isSafeInteger(parsed) && parsed < Number.MAX_SAFE_INTEGER
+          ? String(parsed + 1) : '';
+      }
     }
 
     function copyFirstStudentAddress(target = null) {
@@ -1728,6 +1796,22 @@
       scheduleDraftSave();
     });
     $('#matricula-form').addEventListener('input', (event) => {
+      const chequeRow = event.target.closest('#cheques-list .repeat-card');
+      if (chequeRow) {
+        const rows = chequeRows();
+        const rowIndex = rows.indexOf(chequeRow);
+        if (event.target.matches('[data-cheque="monto"]') && rowIndex === 0 &&
+            rows[0].querySelector('[data-cheque-repeat="monto"]').checked) {
+          repeatChequeAmount();
+        }
+        if (event.target.matches('[data-cheque="fecha"]') && rowIndex === 0 &&
+            rows[0].querySelector('[data-cheque-repeat="fecha"]').checked) {
+          repeatChequeDate();
+        }
+        if (event.target.matches('[data-cheque="numero_cheque"]')) {
+          updateConsecutiveChequeNumbers(rowIndex + 1);
+        }
+      }
       const card = event.target.closest('.student-card');
       if (event.target.matches('.student-card [data-person="nombre_completo"]')) {
         updateGuardianStudentLinks();
@@ -1747,6 +1831,35 @@
       scheduleDraftSave();
     });
     $('#matricula-form').addEventListener('change', (event) => {
+      const repeatOption = event.target.closest('[data-cheque-repeat]');
+      if (repeatOption) {
+        const field = repeatOption.dataset.chequeRepeat;
+        const firstValue = chequeRows()[0]?.querySelector(`[data-cheque="${field}"]`);
+        if (repeatOption.checked &&
+            (!firstValue?.value || (field === 'monto' && !firstValue.checkValidity()))) {
+          repeatOption.checked = false;
+          showStatus(`Ingrese el ${field === 'monto' ? 'monto' : 'día'} del primer cheque antes de repetirlo.`, 'error');
+          firstValue?.focus();
+          return;
+        }
+        if (field === 'monto') repeatChequeAmount();
+        else repeatChequeDate();
+      }
+      const consecutiveOption = event.target.closest('[data-cheque-consecutivo]');
+      if (consecutiveOption) {
+        const rowIndex = chequeRows().indexOf(consecutiveOption.closest('.repeat-card'));
+        const previous = chequeRows()[rowIndex - 1]?.querySelector('[data-cheque="numero_cheque"]');
+        if (consecutiveOption.checked &&
+            (!previous || !/^\d+$/.test(previous.value) ||
+             !Number.isSafeInteger(Number(previous.value)) ||
+             Number(previous.value) >= Number.MAX_SAFE_INTEGER)) {
+          consecutiveOption.checked = false;
+          showStatus('Ingrese un número de cheque válido en la fila anterior para usar la secuencia.', 'error');
+          previous?.focus();
+          return;
+        }
+        updateConsecutiveChequeNumbers(rowIndex);
+      }
       if (event.target.matches('.person-card [data-role="salud_firmante"]')) updateHealthSignerRut();
       if (event.target.matches('.person-card [data-role="cheque_firmante"]')) {
         const signer = chequeSigner();
@@ -1766,18 +1879,6 @@
       scheduleDraftSave();
     });
     $('#matricula-form').addEventListener('click', (event) => {
-      if (event.target.closest('.apply-cheque-amount')) {
-        const amounts = $$('[data-cheque="monto"]', $('#cheques-list'));
-        const firstAmount = amounts[0];
-        if (!firstAmount.value) {
-          showStatus('Ingrese el monto del primer cheque antes de aplicarlo a todos.', 'error');
-          firstAmount.focus();
-          return;
-        }
-        if (!firstAmount.reportValidity()) return;
-        amounts.slice(1).forEach((amount) => { amount.value = firstAmount.value; });
-        scheduleDraftSave();
-      }
       const addRepeat = event.target.closest('.add-repeat');
       if (addRepeat) addRepeatRow(addRepeat.dataset.list);
       const source = studentCards()[0];

@@ -426,29 +426,63 @@ window.addEventListener('load', async () => {
     assert(!document.querySelector('[data-list="cheques-list"]'), 'No se deben poder agregar cheques adicionales');
     assert(document.querySelector('#total-cheques').value === '11' &&
       document.querySelector('#total-cheques').readOnly, 'El total debe coincidir con las once filas');
-    const applyAmount = chequeRows()[0].querySelector('.apply-cheque-amount');
     const chequeAmounts = () => chequeRows().map((row) => row.querySelector('[data-cheque="monto"]').value);
-    assert(!applyAmount.classList.contains('hidden') &&
-      chequeRows().slice(1).every((row) => row.querySelector('.apply-cheque-amount').classList.contains('hidden')),
-    'La opción de aplicar el monto debe aparecer únicamente en el primer cheque');
+    const repeatAmount = chequeRows()[0].querySelector('[data-cheque-repeat="monto"]');
+    const repeatDate = chequeRows()[0].querySelector('[data-cheque-repeat="fecha"]');
+    assert(!repeatAmount.closest('.cheque-repeat-option').classList.contains('hidden') &&
+      !repeatDate.closest('.cheque-repeat-option').classList.contains('hidden') &&
+      chequeRows().slice(1).every((row) =>
+        [...row.querySelectorAll('.cheque-repeat-option')].every((option) => option.classList.contains('hidden'))),
+    'Las opciones para repetir monto y día deben aparecer únicamente en el primer cheque');
     chequeRows()[10].querySelector('[data-cheque="monto"]').value = '80000';
-    applyAmount.click();
-    assert(chequeAmounts()[10] === '80000' && document.querySelector('#status').dataset.kind === 'error',
-      'Un primer monto vacío no debe borrar los montos existentes');
+    repeatAmount.checked = true;
+    repeatAmount.dispatchEvent(new Event('change', { bubbles: true }));
+    assert(!repeatAmount.checked && chequeAmounts()[10] === '80000' &&
+      document.querySelector('#status').dataset.kind === 'error',
+    'Un primer monto vacío no debe borrar los montos existentes');
     chequeRows()[0].querySelector('[data-cheque="monto"]').value = '-1';
-    applyAmount.click();
+    repeatAmount.checked = true;
+    repeatAmount.dispatchEvent(new Event('change', { bubbles: true }));
     assert(chequeAmounts()[10] === '80000', 'Un monto inválido no debe sobrescribir los demás');
     chequeRows()[0].querySelector('[data-cheque="monto"]').value = '0';
-    applyAmount.click();
+    repeatAmount.checked = true;
+    repeatAmount.dispatchEvent(new Event('change', { bubbles: true }));
     assert(chequeAmounts().every((amount) => amount === '0'), 'El monto cero debe poder aplicarse a todos los cheques');
     chequeRows()[0].querySelector('[data-cheque="monto"]').value = '120000';
     chequeRows()[0].querySelector('[data-cheque="fecha"]').value = '2027-03-05';
     chequeRows()[0].querySelector('[data-cheque="numero_cheque"]').value = '1001';
     chequeRows()[0].querySelector('[data-cheque="observaciones"]').value = 'Primer pago';
     const revisionBeforeApply = changeRevision;
-    applyAmount.click();
+    chequeRows()[0].querySelector('[data-cheque="monto"]').dispatchEvent(new Event('input', { bubbles: true }));
     assert(chequeAmounts().every((amount) => amount === '120000') && changeRevision > revisionBeforeApply,
-      'Aplicar el monto debe actualizar los once cheques y programar el guardado del borrador');
+      'Al repetir el monto, editar el primero debe actualizar los once cheques');
+    chequeRows()[0].querySelector('[data-cheque="fecha"]').value = '2027-03-31';
+    repeatDate.checked = true;
+    repeatDate.dispatchEvent(new Event('change', { bubbles: true }));
+    const chequeDates = chequeRows().map((row) => row.querySelector('[data-cheque="fecha"]').value);
+    assert(chequeDates[0] === '2027-03-31' && chequeDates[1] === '2027-04-30' &&
+      chequeDates[10] === '2028-01-31', 'Repetir día debe avanzar por meses y ajustar al último día válido');
+    chequeRows()[0].querySelector('[data-cheque="fecha"]').value = '2027-03-05';
+    chequeRows()[0].querySelector('[data-cheque="fecha"]').dispatchEvent(new Event('input', { bubbles: true }));
+    const consecutive = chequeRows().map((row) => row.querySelector('[data-cheque-consecutivo]'));
+    assert(consecutive[0].disabled, 'El primer cheque no puede tomar el número de una fila anterior');
+    chequeRows()[0].querySelector('[data-cheque="numero_cheque"]').value = '1001';
+    consecutive[1].checked = true;
+    consecutive[1].dispatchEvent(new Event('change', { bubbles: true }));
+    consecutive[2].checked = true;
+    consecutive[2].dispatchEvent(new Event('change', { bubbles: true }));
+    assert(chequeRows()[1].querySelector('[data-cheque="numero_cheque"]').value === '1002' &&
+      chequeRows()[2].querySelector('[data-cheque="numero_cheque"]').value === '1003',
+    'Cada número consecutivo debe aumentar el número de la fila anterior en uno');
+    chequeRows()[0].querySelector('[data-cheque="numero_cheque"]').value = '1100';
+    chequeRows()[0].querySelector('[data-cheque="numero_cheque"]').dispatchEvent(new Event('input', { bubbles: true }));
+    assert(chequeRows()[1].querySelector('[data-cheque="numero_cheque"]').value === '1101' &&
+      chequeRows()[2].querySelector('[data-cheque="numero_cheque"]').value === '1102',
+    'Los números consecutivos deben actualizarse cuando cambia el número inicial');
+    chequeRows()[0].querySelector('[data-cheque="numero_cheque"]').value = '1001';
+    chequeRows()[0].querySelector('[data-cheque="numero_cheque"]').dispatchEvent(new Event('input', { bubbles: true }));
+    repeatAmount.checked = false;
+    repeatAmount.dispatchEvent(new Event('change', { bubbles: true }));
     chequeRows()[10].querySelector('[data-cheque="monto"]').value = '80000';
     chequeRows()[10].querySelector('[data-cheque="numero_cheque"]').value = '1011';
     studentCards()[0].querySelector('[data-person="nombre_completo"]').value = 'Estudiante prueba cheques';

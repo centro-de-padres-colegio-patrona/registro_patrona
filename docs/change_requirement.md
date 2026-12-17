@@ -327,7 +327,7 @@ Manual Test Status: Pending
 
 
 
-# F013:
+# F014:
 
 ## Desription:
 
@@ -344,3 +344,13 @@ El comprobante muestra once filas fijas, desde marzo hasta enero. Se mantienen l
 
 Implementation Status: Implemented (branch F013)
 Manual Test Status: Pending
+
+
+
+# F013:
+
+## Desription:
+
+- En views/form_matricula:
+    - Seccion 'Comprobante de cheques':
+        - Agregar opcion en el primer monto para que todos los cheques tengan el mismo monto

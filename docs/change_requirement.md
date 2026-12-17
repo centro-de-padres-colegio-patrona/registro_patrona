@@ -324,3 +324,15 @@ Se eliminó la fecha de firma del comprobante de cheques y se agregó un botón 
 
 Implementation Status: Implemented (branch F012)
 Manual Test Status: Pending
+
+
+
+# F013:
+
+## Desription:
+
+- En views/form_matricula:
+    - Seccion 'Comprobante de cheques':
+        - Debe haber 11 cheques, para los meses de Marzo a Enero. 
+        - los campos de Monto Fecha, numero de queque y observaciones estan correctos
+        

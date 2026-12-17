@@ -342,7 +342,7 @@ El comprobante muestra once filas fijas, desde marzo hasta enero. Se mantienen l
 
 ## Checklist
 
-Implementation Status: Implemented (branch F013)
+Implementation Status: Implemented (already present in branch tenant)
 Manual Test Status: Pending
 
 

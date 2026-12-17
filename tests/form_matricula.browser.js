@@ -115,7 +115,7 @@ window.addEventListener('load', async () => {
     assert(first.querySelector('[data-health="asma"]'), 'Faltan casillas de salud');
     assert(studentField(first, 'contrato-firma').value === todayValue, 'La firma del contrato debe usar la fecha de emisión');
     assert(studentField(first, 'fecha-firma-salud').value === todayValue, 'La firma de salud debe usar la fecha de emisión');
-    assert(document.querySelector('#fecha-firma-cheques').value === todayValue, 'La firma de cheques debe usar la fecha de emisión');
+    assert(!document.querySelector('#fecha-firma-cheques'), 'El comprobante de cheques no debe mostrar fecha de firma');
     assert(['contrato-firma', 'comprobante-fecha', 'fecha-firma-salud'].every((id) =>
       studentField(first, id).type === 'hidden'), 'Las fechas eliminadas no deben mostrarse');
     assert(first.querySelectorAll('[data-student-field="consentimiento-educacion-fisica-deportes"]').length === 1, 'Debe existir una sola autorización combinada por estudiante');
@@ -261,7 +261,7 @@ window.addEventListener('load', async () => {
     assert(document.querySelector('#banco').value === 'Banco antiguo', 'No se restauró el campo compartido anterior');
     assert(studentField(studentCards()[0], 'contrato-firma').value === todayValue, 'Los borradores antiguos deben completar la fecha del contrato');
     assert(studentField(studentCards()[0], 'fecha-firma-salud').value === todayValue, 'Los borradores antiguos deben completar la fecha de salud');
-    assert(document.querySelector('#fecha-firma-cheques').value === todayValue, 'Los borradores antiguos deben completar la fecha de cheques');
+    assert(!document.querySelector('#fecha-firma-cheques'), 'Los borradores antiguos no deben mostrar fecha de firma de cheques');
 
     await restoreDraft({
       version: 2,

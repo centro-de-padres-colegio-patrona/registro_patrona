@@ -2,6 +2,7 @@ const fs = require('fs/promises');
 const path = require('path');
 const os = require('os');
 const { PDFDocument, StandardFonts } = require('pdf-lib');
+const { loadEnrollmentFieldReports } = require('./informes_campos_matricula');
 
 const templatesPath = path.join(__dirname, '../assets/docs_matricula');
 const templateNames = {
@@ -29,8 +30,19 @@ function draw(page, font, value, x, top, maxWidth = 250, size = 9) {
   });
 }
 
-function drawHealthAnswer(page, font, top, affirmative) {
-  draw(page, font, 'X', affirmative ? 492 : 520, top, 12, 8);
+function drawField(pdf, font, fields, pageNumber, label, value, size = 9) {
+  const field = fields.get(pageNumber, label);
+  draw(pdf.getPages()[pageNumber - 1], font, value, field.x, field.y, field.width, size);
+}
+
+function drawMark(pdf, font, fields, pageNumber, label) {
+  const field = fields.get(pageNumber, label);
+  draw(pdf.getPages()[pageNumber - 1], font, 'X', field.x + 1, field.y + 1, Math.max(6, field.width - 2), 8);
+}
+
+function markBoolean(pdf, font, fields, pageNumber, yesLabel, noLabel, value) {
+  if (value === true) drawMark(pdf, font, fields, pageNumber, yesLabel);
+  if (value === false) drawMark(pdf, font, fields, pageNumber, noLabel);
 }
 
 function formatDate(value) {
@@ -40,177 +52,263 @@ function formatDate(value) {
   return new Intl.DateTimeFormat('es-CL', { timeZone: 'UTC' }).format(date);
 }
 
+function dateParts(value) {
+  if (!value) return {};
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return {};
+  return {
+    day: String(date.getUTCDate()).padStart(2, '0'),
+    month: String(date.getUTCMonth() + 1).padStart(2, '0'),
+    monthName: new Intl.DateTimeFormat('es-CL', { month: 'long', timeZone: 'UTC' }).format(date),
+    year: String(date.getUTCFullYear()),
+  };
+}
+
+function formatLongDate(value) {
+  const parts = dateParts(value);
+  if (!parts.day) return text(value);
+  return `${Number(parts.day)} de ${parts.monthName} de ${parts.year}`;
+}
+
 function address(person) {
   const parts = person?.domicilio || {};
   return [parts.calle, parts.numero && `N° ${parts.numero}`, parts.casa && `Casa ${parts.casa}`,
     parts.departamento && `Depto. ${parts.departamento}`, parts.comuna].filter(Boolean).join(', ');
 }
 
-function applyContract(pdf, font, records) {
-  const page = pdf.getPages()[0];
+function relationshipTo(student, person) {
+  if (!student || !person) return '';
+  const relation = (student.relaciones || []).find((item) =>
+    normalizeRelation(item.nombre_completo) === normalizeRelation(person.nombre_completo));
+  return relation?.tipo_relacion_otro || relation?.tipo_relacion || person.tipo_persona || '';
+}
+
+function normalizeRelation(value) {
+  return text(value).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+}
+
+function personRole(person) {
+  const role = normalizeRelation(person?.tipo_persona).replace(/[\s_]+/g, '');
+  if (role.includes('madre')) return 'madre';
+  if (role.includes('padre')) return 'padre';
+  if (role.includes('tutor')) return 'tutor';
+  return '';
+}
+
+function applyContract(pdf, font, records, fields) {
   const first = records[0];
   const guardian = first.guardian || {};
   const addressFields = guardian.domicilio || {};
-  const today = formatDate(first.matricula.contrato?.fecha_firma) || formatDate(new Date());
-  draw(page, font, today, 130, 156, 100);
-  draw(page, font, guardian.nombre_completo, 105, 213, 100);
-  draw(page, font, guardian.tipo_persona, 300, 236, 70);
-  draw(page, font, guardian.profesion_actividad, 390, 236, 145);
-  draw(page, font, guardian.rut, 215, 236, 90);
-  draw(page, font, addressFields.calle, 245, 259, 145);
-  draw(page, font, addressFields.numero, 430, 259, 30);
-  draw(page, font, addressFields.casa, 480, 259, 20);
-  draw(page, font, addressFields.departamento, 510, 259, 40);
-  draw(page, font, addressFields.comuna, 100, 281, 140);
+  const signatureDate = first.matricula.contrato?.fecha_firma || new Date();
+  const date = dateParts(signatureDate);
+  drawField(pdf, font, fields, 1, 'Fecha del contrato', formatLongDate(signatureDate));
+  drawField(pdf, font, fields, 1, 'Nombre del responsable', guardian.nombre_completo);
+  drawField(pdf, font, fields, 1, 'Calidad', guardian.tipo_persona);
+  drawField(pdf, font, fields, 1, 'Profesión u oficio', guardian.profesion_actividad);
+  drawField(pdf, font, fields, 1, 'RUT', guardian.rut);
+  drawField(pdf, font, fields, 1, 'Calle', addressFields.calle);
+  drawField(pdf, font, fields, 1, 'Número', addressFields.numero);
+  drawField(pdf, font, fields, 1, 'Casa', addressFields.casa);
+  drawField(pdf, font, fields, 1, 'Departamento', addressFields.departamento);
+  drawField(pdf, font, fields, 1, 'Comuna', addressFields.comuna);
   records.slice(0, 4).forEach(({ student, matricula }, index) => {
-    const top = 366 + index * 24;
-    draw(page, font, student.nombre_completo, 145, top, 225);
-    draw(page, font, matricula.curso, 425, top, 70);
+    drawField(pdf, font, fields, 1, `Estudiante ${index + 1} nombre`, student.nombre_completo);
+    drawField(pdf, font, fields, 1, `Estudiante ${index + 1} curso`, matricula.curso);
   });
+  drawField(pdf, font, fields, 4, 'Nombre', guardian.nombre_completo);
+  drawField(pdf, font, fields, 4, 'Cédula de identidad', guardian.rut);
+  drawField(pdf, font, fields, 4, 'Correo electrónico', guardian.email);
+  drawField(pdf, font, fields, 4, 'Fecha: día', date.day);
+  drawField(pdf, font, fields, 4, 'Fecha: mes', date.monthName);
+  drawField(pdf, font, fields, 4, 'Fecha: año, después de «20»', date.year?.slice(-2));
 }
 
-function applyComprobanteMatricula(pdf, font, records) {
-  const page = pdf.getPages()[0];
+function applyComprobanteMatricula(pdf, font, records, fields) {
   records.slice(0, 5).forEach(({ student, matricula }, index) => {
-    draw(page, font, `${index + 1}.- ${student.nombre_completo} · ${matricula.curso}`, 62, 224 + index * 30, 480);
+    drawField(
+      pdf, font, fields, 1, `Estudiante ${index + 1}`,
+      [student.nombre_completo, matricula.curso].filter(Boolean).join(' · '),
+    );
   });
   const guardian = records[0].receiptGuardian || records[0].guardian || {};
-  draw(page, font, guardian.nombre_completo, 85, 668, 305);
-  draw(page, font, records[0].matricula.comprobante_matricula?.folio, 465, 694, 80);
-  draw(page, font, formatDate(records[0].matricula.comprobante_matricula?.fecha_entrega), 445, 668, 100);
+  drawField(pdf, font, fields, 1, 'Nombre del apoderado', guardian.nombre_completo);
+  drawField(
+    pdf, font, fields, 1, 'Fecha de entrega',
+    formatDate(records[0].matricula.comprobante_matricula?.fecha_entrega),
+  );
 }
 
-function applyComprobanteCheques(pdf, font, cheque) {
-  const page = pdf.getPages()[0];
-  const names = cheque.alumnos.map((student) => `${student.nombre_completo} (${student.curso || ''})`).join(', ');
-  draw(page, font, names, 145, 234, 390);
-  draw(page, font, cheque.total_cheques ?? cheque.cheques.length, 195, 260, 45);
-  draw(page, font, Number(cheque.monto_total || 0).toLocaleString('es-CL'), 310, 260, 150);
-  draw(page, font, cheque.banco, 285, 310, 220);
-  draw(page, font, cheque.cuenta_corriente, 155, 335, 390);
-  draw(page, font, cheque.nombre_titular_cuenta, 230, 360, 310);
-  draw(page, font, cheque.rut_titular_cuenta, 90, 386, 110);
-  draw(page, font, cheque.telefono_titular_cuenta, 300, 386, 200);
-  draw(page, font, cheque.email_titular_cuenta, 105, 411, 430);
-  cheque.cheques.slice(0, 11).forEach((item, index) => {
-    const top = 470 + index * 19;
-    draw(page, font, Number(item.monto || 0).toLocaleString('es-CL'), 145, top, 82, 8);
-    draw(page, font, formatDate(item.fecha), 230, top, 76, 8);
-    draw(page, font, item.numero_cheque, 315, top, 110, 8);
-    draw(page, font, item.observaciones, 435, top, 130, 8);
+function applyComprobanteCheques(pdf, font, cheque, fields) {
+  drawField(pdf, font, fields, 1, 'Alumno(s)', cheque.alumnos.map((student) => student.nombre_completo).join(', '));
+  drawField(pdf, font, fields, 1, 'Curso(s)', cheque.alumnos.map((student) => student.curso).filter(Boolean).join(', '));
+  drawField(pdf, font, fields, 1, 'Cantidad de cheques', cheque.total_cheques ?? cheque.cheques.length);
+  drawField(pdf, font, fields, 1, 'Monto total', Number(cheque.monto_total || 0).toLocaleString('es-CL'));
+  drawField(pdf, font, fields, 1, 'Banco', cheque.banco);
+  drawField(pdf, font, fields, 1, 'Cuenta corriente', cheque.cuenta_corriente);
+  drawField(pdf, font, fields, 1, 'Nombre del titular', cheque.nombre_titular_cuenta);
+  drawField(pdf, font, fields, 1, 'RUT del titular', cheque.rut_titular_cuenta);
+  drawField(pdf, font, fields, 1, 'Teléfono del titular', cheque.telefono_titular_cuenta);
+  drawField(pdf, font, fields, 1, 'Correo del titular', cheque.email_titular_cuenta);
+  drawField(pdf, font, fields, 1, 'Fecha', formatDate(cheque.fecha_firma));
+
+  const months = ['marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto',
+    'septiembre', 'octubre', 'noviembre', 'diciembre', 'enero'];
+  months.forEach((month, index) => {
+    const item = cheque.cheques.find((entry) => normalizeRelation(entry.mes) === month) || cheque.cheques[index];
+    if (!item) return;
+    drawField(pdf, font, fields, 1, `Cheque ${month} monto`, Number(item.monto || 0).toLocaleString('es-CL'), 8);
+    drawField(pdf, font, fields, 1, `Cheque ${month} fecha`, formatDate(item.fecha), 8);
+    drawField(pdf, font, fields, 1, `Cheque ${month} ncheque`, item.numero_cheque, 8);
+    drawField(pdf, font, fields, 1, `Cheque ${month} observaciones`, item.observaciones, 8);
   });
 }
 
-function applyFichaMatricula(pdf, font, { student, matricula, guardian, secondGuardian, alternateGuardian }) {
-  const page = pdf.getPages()[0];
+function applyFichaMatricula(pdf, font, {
+  student, matricula, guardian, secondGuardian, alternateGuardian,
+}, fields) {
   const personAddress = student.domicilio || {};
-  draw(page, font, student.nombre_completo, 78, 162, 450);
-  draw(page, font, formatDate(student.fecha_nacimiento), 185, 184, 90);
-  draw(page, font, student.rut, 255, 184, 85);
-  draw(page, font, matricula.edad_al_31_03, 385, 184, 60);
-  draw(page, font, personAddress.calle, 160, 202, 180);
-  draw(page, font, personAddress.numero, 385, 202, 50);
-  draw(page, font, personAddress.casa, 95, 219, 55);
-  draw(page, font, personAddress.departamento, 165, 219, 80);
-  draw(page, font, personAddress.comuna, 335, 219, 180);
-  draw(page, font, matricula.curso, 220, 236, 100);
-  draw(page, font, student.telefono, 435, 236, 100);
-  draw(page, font, matricula.colegio_procedencia, 315, 253, 230);
-  draw(page, font, matricula.diagnostico_relevante, 78, 307, 450, 8);
-  (matricula.personas_con_quien_vive || []).slice(0, 4).forEach((item, index) => {
-    draw(page, font, item.nombre_completo, 175, 399 + index * 23, 140, 8);
-    draw(page, font, item.tipo_relacion, 360, 399 + index * 23, 150, 8);
+  drawField(pdf, font, fields, 1, 'Nombre completo', student.nombre_completo);
+  drawField(pdf, font, fields, 1, 'Fecha de nacimiento', formatDate(student.fecha_nacimiento));
+  drawField(pdf, font, fields, 1, 'RUT', student.rut);
+  drawField(pdf, font, fields, 1, 'Edad al 31/03/2027', matricula.edad_al_31_03);
+  drawField(pdf, font, fields, 1, 'Dirección: calle', personAddress.calle);
+  drawField(pdf, font, fields, 1, 'Número', personAddress.numero);
+  drawField(pdf, font, fields, 1, 'Casa', personAddress.casa);
+  drawField(pdf, font, fields, 1, 'Departamento', personAddress.departamento);
+  drawField(pdf, font, fields, 1, 'Comuna', personAddress.comuna);
+  drawField(pdf, font, fields, 1, 'Curso', matricula.curso);
+  drawField(pdf, font, fields, 1, 'Teléfono', student.telefono);
+  drawField(pdf, font, fields, 1, 'Jardín o colegio de procedencia', matricula.colegio_procedencia);
+  drawField(pdf, font, fields, 1, 'Diagnóstico relevante', matricula.diagnostico_relevante, 8);
+  (matricula.personas_con_quien_vive || []).slice(0, 6).forEach((item, index) => {
+    drawField(pdf, font, fields, 1, `Conviviente ${index + 1} nombre`, item.nombre_completo, 8);
+    drawField(pdf, font, fields, 1, `Conviviente ${index + 1} relacion`, item.tipo_relacion, 8);
   });
   (matricula.contactos_emergencia || []).slice(0, 4).forEach((item, index) => {
-    const top = 594 + index * 22;
-    draw(page, font, item.prioridad, 95, top, 25, 8);
-    draw(page, font, item.nombre_completo, 145, top, 125, 8);
-    draw(page, font, item.relacion, 280, top, 95, 8);
-    draw(page, font, item.telefono, 375, top, 75, 8);
-    draw(page, font, item.celular, 465, top, 85, 8);
+    drawField(pdf, font, fields, 1, `Emergencia ${index + 1} nombre`, item.nombre_completo, 8);
+    drawField(pdf, font, fields, 1, `Emergencia ${index + 1} relacion`, item.relacion, 8);
+    drawField(pdf, font, fields, 1, `Emergencia ${index + 1} telefono`, item.telefono, 8);
+    drawField(pdf, font, fields, 1, `Emergencia ${index + 1} celular`, item.celular, 8);
   });
-  const responsiblePage = pdf.getPages()[1];
-  if (responsiblePage && guardian) {
-    draw(responsiblePage, font, guardian.nombre_completo, 185, 226, 300);
-    draw(responsiblePage, font, guardian.rut, 180, 250, 150);
-    draw(responsiblePage, font, guardian.email, 80, 292, 460);
-    draw(responsiblePage, font, guardian.telefono, 180, 318, 160);
-    draw(responsiblePage, font, guardian.profesion_actividad, 210, 340, 330);
-    draw(responsiblePage, font, guardian.lugar_trabajo, 190, 362, 350);
-    draw(responsiblePage, font, guardian.telefono_trabajo, 360, 384, 170);
-    draw(responsiblePage, font, address(guardian), 300, 405, 250);
+
+  if (guardian) {
+    drawField(pdf, font, fields, 2, 'Responsable: nombre', guardian.nombre_completo);
+    drawField(pdf, font, fields, 2, 'Responsable: RUT', guardian.rut);
+    drawField(pdf, font, fields, 2, 'Responsable: correo electrónico', guardian.email);
+    drawField(pdf, font, fields, 2, 'Responsable: celular', guardian.telefono);
+    drawField(pdf, font, fields, 2, 'Responsable: profesión', guardian.profesion_actividad);
+    drawField(pdf, font, fields, 2, 'Responsable: lugar de trabajo', guardian.lugar_trabajo);
+    drawField(pdf, font, fields, 2, 'Responsable: teléfono de trabajo', guardian.telefono_trabajo);
+    drawField(pdf, font, fields, 2, 'Responsable: dirección', address(guardian));
+    const role = personRole(guardian);
+    if (role && fields.has(2, `Responsable ${role === 'tutor' ? 'tutor' : role}`)) {
+      drawMark(pdf, font, fields, 2, `Responsable ${role === 'tutor' ? 'tutor' : role}`);
+    }
   }
-  if (responsiblePage && secondGuardian) {
-    draw(responsiblePage, font, secondGuardian.nombre_completo, 180, 479, 320);
-    draw(responsiblePage, font, secondGuardian.rut, 180, 501, 120);
-    draw(responsiblePage, font, secondGuardian.profesion_actividad, 220, 523, 320);
-    draw(responsiblePage, font, secondGuardian.lugar_trabajo, 190, 545, 330);
-    draw(responsiblePage, font, secondGuardian.telefono_trabajo, 360, 567, 170);
-    draw(responsiblePage, font, secondGuardian.telefono, 160, 589, 160);
-    draw(responsiblePage, font, secondGuardian.email, 335, 589, 210);
-    draw(responsiblePage, font, address(secondGuardian), 300, 611, 250);
+
+  if (secondGuardian) {
+    drawField(pdf, font, fields, 2, 'Segundo progenitor: nombre', secondGuardian.nombre_completo);
+    drawField(pdf, font, fields, 2, 'Segundo progenitor: RUT', secondGuardian.rut);
+    drawField(pdf, font, fields, 2, 'Segundo progenitor: profesión', secondGuardian.profesion_actividad);
+    drawField(pdf, font, fields, 2, 'Segundo progenitor: lugar de trabajo', secondGuardian.lugar_trabajo);
+    drawField(pdf, font, fields, 2, 'Segundo progenitor: teléfono de trabajo', secondGuardian.telefono_trabajo);
+    drawField(pdf, font, fields, 2, 'Segundo progenitor: celular', secondGuardian.telefono);
+    drawField(pdf, font, fields, 2, 'Segundo progenitor: correo', secondGuardian.email);
+    drawField(pdf, font, fields, 2, 'Segundo progenitor: dirección', address(secondGuardian));
+    const role = personRole(secondGuardian);
+    if (role === 'madre' || role === 'padre') {
+      drawMark(pdf, font, fields, 2, `Segundo progenitor: ${role}`);
+    }
   }
-  const alternatePage = pdf.getPages()[2];
-  if (alternatePage && alternateGuardian) {
-    draw(alternatePage, font, alternateGuardian.nombre_completo, 200, 190, 330);
-    draw(alternatePage, font, alternateGuardian.rut, 180, 213, 150);
-    draw(alternatePage, font, alternateGuardian.tipo_persona, 250, 235, 250);
-    draw(alternatePage, font, alternateGuardian.telefono, 150, 258, 150);
-    draw(alternatePage, font, alternateGuardian.email, 330, 258, 210);
-    draw(alternatePage, font, alternateGuardian.profesion_actividad, 220, 280, 320);
-    draw(alternatePage, font, alternateGuardian.lugar_trabajo, 170, 303, 190);
-    draw(alternatePage, font, alternateGuardian.telefono_trabajo, 380, 303, 160);
-    draw(alternatePage, font, address(alternateGuardian), 180, 325, 360);
+
+  if (alternateGuardian) {
+    drawField(pdf, font, fields, 3, 'Apoderado: nombre', alternateGuardian.nombre_completo);
+    drawField(pdf, font, fields, 3, 'Apoderado: RUT', alternateGuardian.rut);
+    drawField(pdf, font, fields, 3, 'Apoderado: relación con el alumno',
+      relationshipTo(student, alternateGuardian));
+    drawField(pdf, font, fields, 3, 'Apoderado: celular', alternateGuardian.telefono);
+    drawField(pdf, font, fields, 3, 'Apoderado: correo', alternateGuardian.email);
+    drawField(pdf, font, fields, 3, 'Apoderado: profesión', alternateGuardian.profesion_actividad);
+    drawField(pdf, font, fields, 3, 'Apoderado: lugar de trabajo', alternateGuardian.lugar_trabajo);
+    drawField(pdf, font, fields, 3, 'Apoderado: teléfono de trabajo', alternateGuardian.telefono_trabajo);
+    const alternateAddress = alternateGuardian.domicilio || {};
+    drawField(pdf, font, fields, 3, 'Apoderado: dirección',
+      [alternateAddress.calle, alternateAddress.numero && `N° ${alternateAddress.numero}`,
+        alternateAddress.casa && `Casa ${alternateAddress.casa}`,
+        alternateAddress.departamento && `Depto. ${alternateAddress.departamento}`].filter(Boolean).join(', '));
+    drawField(pdf, font, fields, 3, 'Apoderado: comuna', alternateAddress.comuna);
+  }
+
+  drawField(pdf, font, fields, 3, 'Declaración: nombre', guardian?.nombre_completo);
+  const declarationRole = personRole(guardian);
+  if (declarationRole === 'padre' || declarationRole === 'madre') {
+    drawMark(pdf, font, fields, 3, `Declaración: ${declarationRole}`);
+  } else if (declarationRole === 'tutor') {
+    drawMark(pdf, font, fields, 3, 'Declaración: tutor legal');
   }
 }
 
-function applyFichaSalud(pdf, font, { student, matricula, ficha, guardian, signer }) {
-  const page = pdf.getPages()[0];
+function applyFichaSalud(pdf, font, { student, matricula, ficha, guardian, signer }, fields) {
   const conditions = ficha.condiciones_medicas || {};
   const healthSigner = signer || guardian;
-  draw(page, font, student.nombre_completo, 275, 149, 270);
-  draw(page, font, student.rut, 275, 172, 270);
-  draw(page, font, formatDate(student.fecha_nacimiento), 275, 194, 270);
-  draw(page, font, matricula.curso, 275, 217, 270);
-  draw(page, font, address(student), 275, 239, 270);
-  draw(page, font, student.telefono, 275, 262, 270);
-  draw(page, font, healthSigner?.nombre_completo, 275, 307, 270);
-  draw(page, font, healthSigner?.telefono, 275, 352, 270);
-  draw(page, font, healthSigner?.email, 275, 374, 270);
-  draw(page, font, conditions.alergias?.detalle, 280, 475, 270, 8);
-  draw(page, font, conditions.alergias?.manifestacion, 280, 490, 270, 8);
-  draw(page, font, conditions.dificultades_osteo_articulares?.detalle, 280, 535, 270, 8);
-  draw(page, font, conditions.dificultades_neuromusculares?.detalle, 280, 557, 270, 8);
-  draw(page, font, conditions.otras_enfermedades, 280, 690, 270, 8);
-  draw(page, font, conditions.otras_lesiones_recientes, 280, 790, 270, 8);
-  draw(page, font, conditions.intervenciones_quirurgicas, 280, 835, 270, 8);
-  draw(page, font, conditions.otra_situacion_medica, 280, 875, 270, 8);
+  const birth = dateParts(student.fecha_nacimiento);
+  drawField(pdf, font, fields, 1, 'Nombre estudiante', student.nombre_completo);
+  drawField(pdf, font, fields, 1, 'RUT estudiante', student.rut);
+  drawField(pdf, font, fields, 1, 'Nacimiento: día', birth.day);
+  drawField(pdf, font, fields, 1, 'Nacimiento: mes', birth.month);
+  drawField(pdf, font, fields, 1, 'Nacimiento: año', birth.year);
+  drawField(pdf, font, fields, 1, 'Curso o nivel', matricula.curso);
+  drawField(pdf, font, fields, 1, 'Domicilio', address(student));
+  drawField(pdf, font, fields, 1, 'Teléfono del estudiante', student.telefono);
+  drawField(pdf, font, fields, 1, 'Nombre del apoderado', healthSigner?.nombre_completo);
+  drawField(pdf, font, fields, 1, 'Relación con el estudiante', relationshipTo(student, healthSigner));
+  drawField(pdf, font, fields, 1, 'Teléfono del apoderado', healthSigner?.telefono);
+  drawField(pdf, font, fields, 1, 'Correo del apoderado', healthSigner?.email);
 
-  const secondPage = pdf.getPages()[1];
-  draw(secondPage, font, ficha.seguro_salud_privado ? 'X Sí   No' : 'Sí   X No', 230, 155, 120, 9);
-  draw(secondPage, font, ficha.centro_convenio, 120, 224, 400, 9);
-  draw(secondPage, font, ficha.centro_traslado_emergencia, 160, 270, 380, 9);
-  draw(secondPage, font, ficha.cobertura_salud === 'Isapre' ? 'X' : '', 96, 308, 12, 9);
-  draw(secondPage, font, ficha.cobertura_salud === 'Fonasa' ? 'X' : '', 201, 308, 12, 9);
-  draw(secondPage, font, student.nombre_completo, 121, 352, 300, 9);
-  draw(secondPage, font, matricula.curso, 450, 352, 100, 9);
-  draw(secondPage, font, healthSigner?.rut, 170, 602, 220, 9);
-  draw(secondPage, font, formatDate(ficha.fecha_firma), 170, 624, 220, 9);
+  const medicalAnswers = [
+    ['Procesos inflamatorios o infecciones', conditions.procesos_inflamatorios_o_infecciones],
+    ['Alergias', conditions.alergias?.presenta],
+    ['Disminución de agudeza visual', conditions.disminucion_agudeza_visual],
+    ['Hipoacusia', conditions.hipoacusia],
+    ['Convulsiones', conditions.convulsiones],
+    ['Dificultades osteoarticulares', conditions.dificultades_osteo_articulares?.presenta],
+    ['Dificultades neuromusculares', conditions.dificultades_neuromusculares?.presenta],
+    ['Diabetes', conditions.diabetes],
+    ['Cardiopatías', conditions.cardiopatias],
+    ['Asma', conditions.asma],
+    ['Fracturas recientes', conditions.fracturas_recientes],
+    ['Esguinces o luxaciones recientes', conditions.esguinces_o_luxaciones_recientes],
+  ];
+  medicalAnswers.forEach(([label, value]) => {
+    markBoolean(pdf, font, fields, 1, `${label} si`, `${label} no`, value);
+  });
+  drawField(pdf, font, fields, 1, 'Alergias detalle',
+    [conditions.alergias?.detalle, conditions.alergias?.manifestacion].filter(Boolean).join(' · '), 8);
+  drawField(pdf, font, fields, 1, 'Dificultades osteoarticulares detalle',
+    conditions.dificultades_osteo_articulares?.detalle, 8);
+  drawField(pdf, font, fields, 1, 'Dificultades neuromusculares detalle',
+    conditions.dificultades_neuromusculares?.detalle, 8);
+  drawField(pdf, font, fields, 1, 'Otras enfermedades detalle', conditions.otras_enfermedades, 8);
+  drawField(pdf, font, fields, 1, 'Otras lesiones recientes detalle', conditions.otras_lesiones_recientes, 8);
+  drawField(pdf, font, fields, 1, 'Intervenciones quirúrgicas detalle', conditions.intervenciones_quirurgicas, 8);
+  drawField(pdf, font, fields, 1, 'Otra situación determinada por médico detalle',
+    conditions.otra_situacion_medica, 8);
 
-  [
-    [467, conditions.procesos_inflamatorios_o_infecciones],
-    [490, conditions.alergias?.presenta],
-    [513, conditions.disminucion_agudeza_visual],
-    [536, conditions.hipoacusia],
-    [559, conditions.convulsiones],
-    [582, conditions.dificultades_osteo_articulares?.presenta],
-    [605, conditions.dificultades_neuromusculares?.presenta],
-    [651, conditions.diabetes],
-    [674, conditions.cardiopatias],
-    [697, conditions.asma],
-    [766, conditions.fracturas_recientes],
-    [789, conditions.esguinces_o_luxaciones_recientes],
-  ].forEach(([top, value]) => drawHealthAnswer(page, font, top, Boolean(value)));
+  markBoolean(pdf, font, fields, 2, 'Seguro privado: Sí', 'Seguro privado: No', ficha.seguro_salud_privado);
+  drawField(pdf, font, fields, 2, 'Centro de convenio', ficha.centro_convenio);
+  drawField(pdf, font, fields, 2, 'Centro de traslado de emergencia', ficha.centro_traslado_emergencia);
+  if (normalizeRelation(ficha.cobertura_salud) === 'isapre') {
+    drawMark(pdf, font, fields, 2, 'Cobertura Isapre');
+  } else if (normalizeRelation(ficha.cobertura_salud) === 'fonasa') {
+    drawMark(pdf, font, fields, 2, 'Cobertura Fonasa');
+  }
+  drawField(pdf, font, fields, 2, 'Nombre del estudiante en declaración', student.nombre_completo);
+  drawField(pdf, font, fields, 2, 'Curso en declaración', matricula.curso);
+  drawField(pdf, font, fields, 2, 'RUT del firmante', healthSigner?.rut);
+  const signatureDate = dateParts(ficha.fecha_firma);
+  drawField(pdf, font, fields, 2, 'Fecha: día', signatureDate.day);
+  drawField(pdf, font, fields, 2, 'Fecha: mes', signatureDate.month);
+  drawField(pdf, font, fields, 2, 'Fecha: año', signatureDate.year);
 }
 
 async function appendPages(output, template) {
@@ -218,7 +316,7 @@ async function appendPages(output, template) {
   pages.forEach((page) => output.addPage(page));
 }
 
-async function createFilledDocument({ templateName, slug, name, apply, data, outputDirectory }) {
+async function createFilledDocument({ templateName, slug, name, apply, data, outputDirectory, fields }) {
   const templatePath = path.join(templatesPath, templateName);
   const templateBytes = await fs.readFile(templatePath);
   const template = await PDFDocument.load(templateBytes);
@@ -228,7 +326,7 @@ async function createFilledDocument({ templateName, slug, name, apply, data, out
     const { width, height } = page.getSize();
     overlay.addPage([width, height]).drawText(' ', { x: 0, y: 0, size: 1, font });
   });
-  apply(overlay, font, data);
+  apply(overlay, font, data, fields);
   const overlayBytes = Buffer.from(await overlay.save());
 
   const merged = await PDFDocument.create();
@@ -252,6 +350,7 @@ async function createFilledDocument({ templateName, slug, name, apply, data, out
 
 async function generateEnrollmentDocuments({ records, cheque, outputDirectory }) {
   await fs.mkdir(outputDirectory, { recursive: true });
+  const fields = await loadEnrollmentFieldReports();
   const documents = [
     await createFilledDocument({
       templateName: templateNames.contrato,
@@ -260,6 +359,7 @@ async function generateEnrollmentDocuments({ records, cheque, outputDirectory })
       apply: applyContract,
       data: records,
       outputDirectory,
+      fields: fields.contrato,
     }),
     await createFilledDocument({
       templateName: templateNames.comprobanteMatricula,
@@ -268,6 +368,7 @@ async function generateEnrollmentDocuments({ records, cheque, outputDirectory })
       apply: applyComprobanteMatricula,
       data: records,
       outputDirectory,
+      fields: fields.comprobanteMatricula,
     }),
     await createFilledDocument({
       templateName: templateNames.comprobanteCheques,
@@ -276,6 +377,7 @@ async function generateEnrollmentDocuments({ records, cheque, outputDirectory })
       apply: applyComprobanteCheques,
       data: cheque,
       outputDirectory,
+      fields: fields.comprobanteCheques,
     }),
   ];
 
@@ -289,6 +391,7 @@ async function generateEnrollmentDocuments({ records, cheque, outputDirectory })
       apply: applyFichaMatricula,
       data: record,
       outputDirectory,
+      fields: fields.fichaMatricula,
     }));
     documents.push(await createFilledDocument({
       templateName: templateNames.fichaSalud,
@@ -297,6 +400,7 @@ async function generateEnrollmentDocuments({ records, cheque, outputDirectory })
       apply: applyFichaSalud,
       data: record,
       outputDirectory,
+      fields: fields.fichaSalud,
     }));
   }
 

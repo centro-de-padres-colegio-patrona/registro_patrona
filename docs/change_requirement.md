@@ -499,3 +499,11 @@ Manual Test Status: Pending
 
 - Modificar la generacion de documentos de matricula, para que utilicen los informe_campo_*.md ubicados en assets/docs_matricula
 
+## Solución
+
+El generador carga las coordenadas de los cinco informes `informe_campos_*.md` al crear los documentos. Se eliminaron las posiciones fijas y se incorporaron los campos y ajustes descritos en los informes: firmas del contrato, separación de nombres y cursos, tablas de cheques, convivientes y contactos, marcas y fechas divididas de las fichas.
+
+## Checklist
+
+Implementation Status: Implemented (branch F019)
+Manual Test Status: Pending

@@ -262,7 +262,7 @@
           <div id="cheques-list"></div>
           <div class="form-row" style="margin-top:14px">
             <div class="form-field form-field--small"><label for="total-cheques">Total de cheques</label><input id="total-cheques" type="number" value="11" min="0" readonly></div>
-            <div class="form-field"><label for="monto-total">Monto total</label><input id="monto-total" data-pesos inputmode="numeric" pattern="\$?(\d+|\d{1,3}(\.\d{3})+)" title="Ingrese un monto en pesos sin decimales"></div>
+            <div class="form-field"><label for="monto-total">Monto total</label><input id="monto-total" data-pesos readonly></div>
           </div>
         </div>
       </section>
@@ -939,10 +939,27 @@
           $('[data-cheque-consecutivo]', row).closest('label').remove();
         }
       });
+      updateChequeTotal();
     }
 
     function chequeRows() {
       return $$('.repeat-card', $('#cheques-list'));
+    }
+
+    function updateChequeTotal() {
+      const amounts = chequeRows().map((row) => row.querySelector('[data-cheque="monto"]').value);
+      let total = 0;
+      for (const amount of amounts) {
+        if (!amount) continue;
+        const digits = pesosDigits(amount);
+        if (digits === null || !Number.isSafeInteger(Number(digits)) ||
+            !Number.isSafeInteger(total + Number(digits))) {
+          setInput('#monto-total', '');
+          return;
+        }
+        total += Number(digits);
+      }
+      setInput('#monto-total', amounts.some(Boolean) ? total : '');
     }
 
     function repeatChequeAmount() {
@@ -1068,7 +1085,7 @@
       populateHealth(first, {});
       $('#personas-list').replaceChildren();
       restoreChequeRows();
-      ['banco', 'cuenta-corriente', 'titular', 'rut-titular', 'telefono-titular', 'email-titular', 'monto-total'].forEach((id) => setInput(`#${id}`, ''));
+      ['banco', 'cuenta-corriente', 'titular', 'rut-titular', 'telefono-titular', 'email-titular'].forEach((id) => setInput(`#${id}`, ''));
       setInput('#total-cheques', chequeMonths.length);
       comprobanteActual = null;
       updatePersonReferences();
@@ -1590,7 +1607,6 @@
         setInput('#telefono-titular', comprobante.telefono_titular_cuenta);
         setInput('#email-titular', comprobante.email_titular_cuenta);
         setInput('#total-cheques', chequeMonths.length);
-        setInput('#monto-total', comprobante.monto_total);
       }
       updatePersonReferences();
     }
@@ -1657,9 +1673,13 @@
       $('#matricula-form').inert = true;
       $('#save-button').disabled = true;
       try {
+        updateChequeTotal();
         await saveDraftNow();
         if ($$('[data-pesos]').some((input) => input.value && pesosDigits(input.value) === null)) {
           throw new Error('Ingrese los montos en pesos sin decimales ni valores negativos.');
+        }
+        if (chequeRows().some((row) => row.querySelector('[data-cheque="monto"]').value) && !value('#monto-total')) {
+          throw new Error('El monto total de los cheques excede el valor permitido.');
         }
         const students = studentCards();
         const parents = $$('.person-card').filter((card) =>
@@ -1746,7 +1766,7 @@
           card.dataset.fichaId = ficha._id;
           savedRecords.push({ card, person: student, matricula });
         }
-        const chequeRows = collectList('cheques-list', 'cheque');
+        const chequeItems = collectList('cheques-list', 'cheque');
         const savedStudentIds = new Set(savedRecords.map(({ person }) => String(person._id)));
         const previousStudents = (comprobanteActual?.alumnos || []).filter((item) => !savedStudentIds.has(String(item.id_estudiante)));
         const savedMatriculaIds = new Set(savedRecords.map(({ matricula }) => String(matricula._id)));
@@ -1763,14 +1783,14 @@
             curso: courseValue(card),
           }))],
           total_cheques: chequeMonths.length,
-          monto_total: value('#monto-total') ? Number(pesosValue($('#monto-total'))) : chequeRows.reduce((total, item) => total + (Number(item.monto) || 0), 0),
+          monto_total: value('#monto-total') ? Number(pesosValue($('#monto-total'))) : 0,
           banco: optionalValue('#banco'),
           cuenta_corriente: optionalValue('#cuenta-corriente'),
           nombre_titular_cuenta: optionalValue('#titular'),
           rut_titular_cuenta: optionalValue('#rut-titular'),
           telefono_titular_cuenta: optionalValue('#telefono-titular'),
           email_titular_cuenta: optionalValue('#email-titular'),
-          cheques: chequeRows,
+          cheques: chequeItems,
           id_persona_firmante: personIdForRole('cheque_firmante', savedPeople),
         };
         const comprobante = comprobanteActual
@@ -1971,6 +1991,7 @@
             rows[0].querySelector('[data-cheque-repeat="monto"]').checked) {
           repeatChequeAmount();
         }
+        if (event.target.matches('[data-cheque="monto"]')) updateChequeTotal();
         if (event.target.matches('[data-cheque="fecha"]') && rowIndex === 0 &&
             rows[0].querySelector('[data-cheque-repeat="fecha"]').checked) {
           repeatChequeDate();
@@ -2009,8 +2030,10 @@
           firstValue?.focus();
           return;
         }
-        if (field === 'monto') repeatChequeAmount();
-        else repeatChequeDate();
+        if (field === 'monto') {
+          repeatChequeAmount();
+          updateChequeTotal();
+        } else repeatChequeDate();
       }
       const consecutiveOption = event.target.closest('[data-cheque-consecutivo]');
       if (consecutiveOption) {

@@ -443,7 +443,7 @@ Manual Test Status: Pending
 
 El botón **Guardar datos** solo se habilita cuando el formulario difiere de los datos cargados; al guardar, informa el estado de persistencia. **Generar documentos PDF** no escribe en la base de datos y requiere que primero se guarden los cambios. La generación ofrece cada documento por separado y permite descargarlos en un único PDF consolidado.
 
-Las plantillas, capas de datos y documentos compaginados se conservan en `tmp/documentos_matricula/<id-de-generacion>/` para verificar la compaginación. No se eliminan automáticamente; se pueden borrar una vez confirmada la compaginación. Los comprobantes de cheques omiten el texto del mes.
+Las plantillas, capas de datos y documentos compaginados se generan en memoria, sin guardar archivos temporales desde F020. Los comprobantes de cheques omiten el texto del mes.
 
 Implementation Status: Implemented (branch F016)
 Manual Test Status: Pending
@@ -519,4 +519,10 @@ Manual Test Status: Pending
                 Sumar los once cheques y llenar ese resultado en este campo
     - Generacion de documentos PDF.
         - Una vez generado los documentos, borrar los temporales generados
- 
+
+## Solución
+
+El monto total es de solo lectura y se recalcula al editar o restaurar los once cheques. La generación de documentos se realiza en memoria, sin crear archivos temporales nuevos.
+
+Implementation Status: Implemented (branch F020)
+Manual Test Status: Pending

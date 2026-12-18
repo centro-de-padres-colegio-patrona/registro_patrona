@@ -1,6 +1,5 @@
 const fs = require('fs/promises');
 const path = require('path');
-const os = require('os');
 const { PDFDocument, StandardFonts } = require('pdf-lib');
 const { loadEnrollmentFieldReports } = require('./informes_campos_matricula');
 
@@ -316,7 +315,7 @@ async function appendPages(output, template) {
   pages.forEach((page) => output.addPage(page));
 }
 
-async function createFilledDocument({ templateName, slug, name, apply, data, outputDirectory, fields }) {
+async function createFilledDocument({ templateName, slug, name, apply, data, fields }) {
   const templatePath = path.join(templatesPath, templateName);
   const templateBytes = await fs.readFile(templatePath);
   const template = await PDFDocument.load(templateBytes);
@@ -340,16 +339,10 @@ async function createFilledDocument({ templateName, slug, name, apply, data, out
   });
   const mergedBytes = Buffer.from(await merged.save());
 
-  await Promise.all([
-    fs.writeFile(path.join(outputDirectory, `plantilla-${slug}.pdf`), templateBytes),
-    fs.writeFile(path.join(outputDirectory, `datos-${slug}.pdf`), overlayBytes),
-    fs.writeFile(path.join(outputDirectory, `documento-${slug}.pdf`), mergedBytes),
-  ]);
   return { name, filename: `documento-${slug}.pdf`, buffer: mergedBytes };
 }
 
-async function generateEnrollmentDocuments({ records, cheque, outputDirectory }) {
-  await fs.mkdir(outputDirectory, { recursive: true });
+async function generateEnrollmentDocuments({ records, cheque }) {
   const fields = await loadEnrollmentFieldReports();
   const documents = [
     await createFilledDocument({
@@ -358,7 +351,6 @@ async function generateEnrollmentDocuments({ records, cheque, outputDirectory })
       name: 'Contrato',
       apply: applyContract,
       data: records,
-      outputDirectory,
       fields: fields.contrato,
     }),
     await createFilledDocument({
@@ -367,7 +359,6 @@ async function generateEnrollmentDocuments({ records, cheque, outputDirectory })
       name: 'Comprobante de matrícula',
       apply: applyComprobanteMatricula,
       data: records,
-      outputDirectory,
       fields: fields.comprobanteMatricula,
     }),
     await createFilledDocument({
@@ -376,7 +367,6 @@ async function generateEnrollmentDocuments({ records, cheque, outputDirectory })
       name: 'Comprobante de cheques',
       apply: applyComprobanteCheques,
       data: cheque,
-      outputDirectory,
       fields: fields.comprobanteCheques,
     }),
   ];
@@ -390,7 +380,6 @@ async function generateEnrollmentDocuments({ records, cheque, outputDirectory })
       name: `Ficha de matrícula - ${studentName}`,
       apply: applyFichaMatricula,
       data: record,
-      outputDirectory,
       fields: fields.fichaMatricula,
     }));
     documents.push(await createFilledDocument({
@@ -399,7 +388,6 @@ async function generateEnrollmentDocuments({ records, cheque, outputDirectory })
       name: `Ficha de salud - ${studentName}`,
       apply: applyFichaSalud,
       data: record,
-      outputDirectory,
       fields: fields.fichaSalud,
     }));
   }
@@ -410,18 +398,12 @@ async function generateEnrollmentDocuments({ records, cheque, outputDirectory })
     await appendPages(consolidated, source);
   }
   const consolidatedBytes = Buffer.from(await consolidated.save());
-  await fs.writeFile(path.join(outputDirectory, 'documentos-consolidados.pdf'), consolidatedBytes);
   return { documents, consolidated: consolidatedBytes };
 }
 
 async function generateEnrollmentPdf({ records, cheque }) {
-  const outputDirectory = await fs.mkdtemp(path.join(os.tmpdir(), 'matricula-pdf-'));
-  try {
-    const { consolidated } = await generateEnrollmentDocuments({ records, cheque, outputDirectory });
-    return consolidated;
-  } finally {
-    await fs.rm(outputDirectory, { recursive: true, force: true });
-  }
+  const { consolidated } = await generateEnrollmentDocuments({ records, cheque });
+  return consolidated;
 }
 
 module.exports = { generateEnrollmentPdf, generateEnrollmentDocuments };

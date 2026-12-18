@@ -67,6 +67,9 @@ window.addEventListener('load', async () => {
       await new Promise((resolve) => setTimeout(resolve, 10));
     }
     assert(!document.querySelector('#matricula-form').classList.contains('hidden'), document.querySelector('#loading').textContent);
+    assert(document.querySelector('#generate-pdf-button').disabled &&
+      document.querySelector('#pdf-status').textContent.includes('Guarde'),
+    'No se pueden generar documentos antes de guardar una matrícula');
     const adultCards = [...document.querySelectorAll('.person-card')];
     assert(adultCards.length === 3, 'Deben mostrarse los tres adultos responsables');
     assert(adultCards.map((card) => card.querySelector('.card-heading h3').textContent).join('|') ===
@@ -192,6 +195,8 @@ window.addEventListener('load', async () => {
 
     const saving = saveForm({ preventDefault() {} });
     assert(document.querySelector('#save-button').disabled &&
+      document.querySelector('#generate-pdf-button').disabled &&
+      document.querySelector('#pdf-status').textContent.includes('Guardando') &&
       document.querySelector('#database-status').textContent.includes('Guardando'),
     'Guardar debe deshabilitarse inmediatamente y mostrar el estado de persistencia');
     await saving;
@@ -618,8 +623,25 @@ window.addEventListener('load', async () => {
       savedCheque.body.cheques.map((item) => item.mes).join('|') === expectedChequeMonths &&
       savedCheque.body.cheques[0].monto === 120000 &&
       savedCheque.body.cheques[1].monto === 120000 &&
-      savedCheque.body.cheques[10].monto === 80000,
+      savedCheque.body.cheques[10].monto === 80000 &&
+      savedCheque.body.cheques[0].numero_cheque === '1001' &&
+      savedCheque.body.cheques[1].numero_cheque === '1002' &&
+      savedCheque.body.cheques[10].numero_cheque === '1011',
     'El comprobante debe guardar los datos visibles y la persona firmante');
+    storedCheques = [{ ...savedCheque.body, _id: 'cheque-guardado', id_matriculas: ['matricula-1'] }];
+    await loadMatricula('matricula-1');
+    assert(chequeRows()[0].querySelector('[data-cheque="numero_cheque"]').value === '1001' &&
+      chequeRows()[1].querySelector('[data-cheque="numero_cheque"]').value === '1002' &&
+      chequeRows()[10].querySelector('[data-cheque="numero_cheque"]').value === '1011',
+    'Los números enviados deben recuperarse al volver a cargar la matrícula');
+    const oldDraft = serializeDraft();
+    delete oldDraft.cheques;
+    await restoreDraft(oldDraft);
+    assert(chequeRows()[0].querySelector('[data-cheque="numero_cheque"]').value === '1001' &&
+      chequeRows()[10].querySelector('[data-cheque="numero_cheque"]').value === '1011',
+    'Un borrador sin cheques debe conservar los números recuperados de la base de datos');
+    storedCheques = [];
+    await restoreDraft(chequeDraft);
     const restoredSigner = chequeSigner();
     restoredSigner.querySelector('.remove-card').click();
     assert(!document.querySelector('#titular').value && document.querySelector('#email-titular').value === 'personalizado@example.com',
@@ -659,8 +681,10 @@ window.addEventListener('load', async () => {
     'Al cargar un comprobante deben conservarse sus datos históricos');
     assert(chequeRows().length === 11 &&
       chequeRows()[2].querySelector('[data-cheque="monto"]').value === '$35.000' &&
+      chequeRows()[2].querySelector('[data-cheque="numero_cheque"]').value === '1201' &&
       totalAmount.value === '$80.000' &&
       chequeRows()[9].querySelector('[data-cheque="fecha"]').value === '2027-12-05' &&
+      chequeRows()[9].querySelector('[data-cheque="numero_cheque"]').value === '1200' &&
       chequeRows()[9].querySelector('[data-cheque="observaciones"]').value === 'Cierre',
     'Al cargar un comprobante deben mantenerse los datos asociados a cada mes dentro de las once filas');
     await restoreDraft(serializeDraft());
@@ -679,6 +703,8 @@ window.addEventListener('load', async () => {
     bankInput.value = 'Cambio pendiente';
     bankInput.dispatchEvent(new Event('input', { bubbles: true }));
     assert(!document.querySelector('#save-button').disabled &&
+      document.querySelector('#generate-pdf-button').disabled &&
+      document.querySelector('#pdf-status').textContent.includes('Guarde') &&
       document.querySelector('#database-status').textContent === '',
     'Cualquier cambio debe habilitar Guardar y limpiar el estado de base de datos');
     await generateDocuments();
@@ -686,13 +712,49 @@ window.addEventListener('load', async () => {
       'No se deben generar documentos si hay cambios sin guardar');
     bankInput.value = '';
     bankInput.dispatchEvent(new Event('input', { bubbles: true }));
-    assert(await generateDocuments(), 'Los documentos deben generarse después de guardar los cambios');
+    assert(!document.querySelector('#generate-pdf-button').disabled, 'Debe habilitarse con datos guardados');
+    const fetchBeforeGeneration = window.fetch;
+    let finishGeneration;
+    window.fetch = async (url, options) => {
+      if (new URL(url, location.href).pathname === '/api/info_matricula/generar_pdf') {
+        await new Promise((resolve) => { finishGeneration = resolve; });
+      }
+      return fetchBeforeGeneration(url, options);
+    };
+    const generating = generateDocuments();
+    assert(document.querySelector('#generate-pdf-button').disabled &&
+      document.querySelector('#pdf-status').textContent.includes('Generando') &&
+      !await generateDocuments(), 'La generación debe bloquear solicitudes simultáneas');
+    finishGeneration();
+    assert(await generating, 'Los documentos deben generarse después de guardar los cambios');
+    window.fetch = fetchBeforeGeneration;
+    assert(!document.querySelector('#generate-pdf-button').disabled, 'El botón debe rehabilitarse al terminar');
     assert(requests.filter((request) => request.path === '/api/info_matricula/generar_pdf').length === 1 &&
       requests.filter((request) => request.method !== 'GET' &&
         !['/api/matricula/borrador', '/api/info_matricula/generar_pdf'].includes(request.path)).length === databaseWriteCount,
     'La generación de documentos no debe guardar información en la base de datos');
     assert(document.querySelectorAll('#generated-documents-list li').length === 1,
       'Se debe mostrar la lista de documentos generados');
+    window.fetch = async () => ({ ok: false, status: 500, json: async () => ({ error: 'Error de prueba' }) });
+    assert(!await generateDocuments() && !document.querySelector('#generate-pdf-button').disabled &&
+      document.querySelector('#status').textContent.includes('Error de prueba'),
+    'Un error debe informarse y permitir reintentar la generación');
+    window.fetch = fetchBeforeGeneration;
+
+    const secondParent = [...document.querySelectorAll('.person-card')].find((card) => !card.dataset.personId);
+    secondParent.querySelector('[data-person="nombre_completo"]').value = 'Segundo progenitor';
+    secondParent.querySelector('[data-person="tipo_persona"]').value = 'padre';
+    secondParent.querySelector('[data-role="segundo_progenitor"]').checked = true;
+    secondParent.querySelector('[data-person="nombre_completo"]').dispatchEvent(new Event('input', { bubbles: true }));
+    const roleRequestCount = requests.length;
+    assert(await saveForm({ preventDefault() {} }), 'Debe guardar el segundo progenitor');
+    const roleRequests = requests.slice(roleRequestCount);
+    const secondParentSave = roleRequests.find((request) =>
+      request.path === '/api/personas' && request.body?.nombre_completo === 'Segundo progenitor');
+    const enrollmentSave = roleRequests.find((request) => request.path.startsWith('/api/info_matricula/matriculas/'));
+    assert(secondParentSave && enrollmentSave?.body.id_segundo_progenitor === secondParent.dataset.personId &&
+      enrollmentSave.body.id_responsable_legal !== enrollmentSave.body.id_segundo_progenitor,
+    'El segundo progenitor debe guardarse aunque no sea el apoderado');
 
     const previousName = studentCards()[0].querySelector('[data-person="nombre_completo"]').value;
     const originalConfirm = window.confirm;

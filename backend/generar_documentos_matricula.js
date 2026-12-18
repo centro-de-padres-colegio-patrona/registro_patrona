@@ -94,11 +94,11 @@ function personRole(person) {
   return '';
 }
 
-function applyContract(pdf, font, records, fields) {
+function applyContract(pdf, font, { records, generationDate }, fields) {
   const first = records[0];
   const guardian = first.guardian || {};
   const addressFields = guardian.domicilio || {};
-  const signatureDate = first.matricula.contrato?.fecha_firma || new Date();
+  const signatureDate = generationDate;
   const date = dateParts(signatureDate);
   drawField(pdf, font, fields, 1, 'Fecha del contrato', formatLongDate(signatureDate));
   drawField(pdf, font, fields, 1, 'Nombre del responsable', guardian.nombre_completo);
@@ -344,13 +344,14 @@ async function createFilledDocument({ templateName, slug, name, apply, data, fie
 
 async function generateEnrollmentDocuments({ records, cheque }) {
   const fields = await loadEnrollmentFieldReports();
+  const generationDate = new Date();
   const documents = [
     await createFilledDocument({
       templateName: templateNames.contrato,
       slug: 'contrato',
       name: 'Contrato',
       apply: applyContract,
-      data: records,
+      data: { records, generationDate },
       fields: fields.contrato,
     }),
     await createFilledDocument({

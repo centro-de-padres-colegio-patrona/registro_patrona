@@ -1,10 +1,11 @@
 # F012: Generar documentos PDF de matrícula
 
-El botón **Guardar y generar documentos PDF** guarda primero los datos actuales y solicita un PDF consolidado. La API solo acepta matrículas existentes de la organización indicada y usa las plantillas originales de `assets/docs_matricula`.
+El botón **Generar documentos PDF** se habilita cuando los datos de las matrículas están guardados y no hay cambios pendientes. La generación no guarda datos; muestra su estado y bloquea solicitudes simultáneas. La API solo acepta matrículas existentes de la organización indicada y usa las plantillas originales de `assets/docs_matricula`.
 
 El PDF incluye una copia del contrato, el comprobante de matrícula y el comprobante de cheques, seguida por una ficha de matrícula y una ficha de salud para cada estudiante seleccionado. Los datos se imprimen sobre los espacios en blanco de las plantillas; los campos que requieren firma manuscrita permanecen disponibles para impresión.
 La plantilla de contrato tiene cuatro espacios para estudiantes, por lo que la generación permite seleccionar hasta cuatro matrículas a la vez.
 Los documentos y sus capas intermedias se generan en memoria, sin crear archivos temporales.
+Las fechas completadas en el contrato corresponden a la fecha de generación en UTC, independientemente de la fecha de firma guardada.
 
 | Plantilla | Datos incluidos |
 | --- | --- |

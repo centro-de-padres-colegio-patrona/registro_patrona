@@ -1,7 +1,7 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs/promises');
-const { PDFDocument } = require('pdf-lib');
+const { PDFDocument, PDFPage } = require('pdf-lib');
 const { generateEnrollmentDocuments, generateEnrollmentPdf } = require('../backend/generar_documentos_matricula');
 const { loadEnrollmentFieldReports } = require('../backend/informes_campos_matricula');
 
@@ -63,10 +63,61 @@ test('carga la geometría de los informes Markdown para campos y tablas especial
   );
   assert.equal(fields.comprobanteCheques.get(1, 'Cheque enero observaciones').page, 1);
   assert.equal(fields.fichaMatricula.get(1, 'Conviviente 6 nombre').page, 1);
+  const emergency = fields.fichaMatricula.get(1, 'Emergencia 1 nombre');
+  assert.deepEqual([emergency.x, emergency.y, emergency.width, emergency.height].map((n) => Math.round(n * 10) / 10),
+    [128.9, 597.6, 126.6, 19]);
+  const lastCell = fields.fichaMatricula.get(1, 'Emergencia 4 celular');
+  assert.deepEqual([lastCell.x, lastCell.y, lastCell.width, lastCell.height].map((n) => Math.round(n * 10) / 10),
+    [460.3, 655.9, 99.1, 19]);
   assert.equal(fields.fichaMatricula.get(2, 'Responsable padre').page, 2);
   assert.equal(fields.fichaMatricula.get(2, 'Responsable tutor').page, 2);
   assert.equal(fields.fichaMatricula.get(3, 'Declaración: tutor legal').page, 3);
   assert.equal(fields.fichaSalud.get(1, 'Alergias si').page, 1);
+});
+
+test('imprime la fecha de generación y los contactos y progenitor en sus campos', async (t) => {
+  const drawn = [];
+  const originalDrawText = PDFPage.prototype.drawText;
+  t.mock.method(PDFPage.prototype, 'drawText', function (value, options) {
+    drawn.push({ value, ...options, height: this.getHeight() });
+    return originalDrawText.call(this, value, options);
+  });
+  const now = new Date();
+  const day = String(now.getUTCDate()).padStart(2, '0');
+  const month = new Intl.DateTimeFormat('es-CL', { month: 'long', timeZone: 'UTC' }).format(now);
+  const year = String(now.getUTCFullYear());
+  const student = { nombre_completo: 'Estudiante prueba', domicilio: {} };
+  await generateEnrollmentDocuments({
+    records: [{
+      student,
+      guardian: { nombre_completo: 'Responsable prueba', tipo_persona: 'madre', telefono: '911111111' },
+      secondGuardian: {
+        nombre_completo: 'Progenitor prueba', tipo_persona: 'padre', telefono: '922222222',
+        profesion_actividad: 'Arquitecto prueba',
+      },
+      matricula: {
+        contrato: { fecha_firma: '2001-01-01T00:00:00Z' },
+        contactos_emergencia: [{
+          nombre_completo: 'Contacto prueba', relacion: 'abuelo', telefono: '12345', celular: '67890',
+        }],
+      },
+      ficha: {},
+    }],
+    cheque: { alumnos: [], cheques: [] },
+  });
+  const at = (value, x, top) => drawn.some((item) =>
+    item.value === value && item.x === x && Math.abs(item.height - item.y - item.size - top) < 0.01);
+  assert(at(`${Number(day)} de ${month} de ${year}`, 120, 155.8));
+  assert(at(day, 98.1, 590.5));
+  assert(at(month, 142.5, 590.5));
+  assert(at(year.slice(-2), 245.3, 590.5));
+  assert(at('Contacto prueba', 128.9, 597.6));
+  assert(at('12345', 361.1, 597.6));
+  assert(at('67890', 460.3, 597.6));
+  assert(at('Progenitor prueba', 182.5, 479.3));
+  assert(at('Arquitecto prueba', 255.2, 513.7));
+  assert(at('911111111', 143, 346.6));
+  assert(at('922222222', 129.2, 565.6));
 });
 
 test('completa campos adicionales descritos en los informes sin coordenadas fijas en el generador', async () => {

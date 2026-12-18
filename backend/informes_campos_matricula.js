@@ -98,8 +98,8 @@ function parseRangeTables(fields, reportKey, source) {
 
     const emergency = source.match(/\*\*Contactos de emergencia:\*\*(.*?)(?:\n\n)/s)?.[1] || '';
     const emergencyRanges = parseRanges(emergency);
-    const emergencyColumns = emergencyRanges.slice(0, 5);
-    const emergencyRows = emergencyRanges.slice(5);
+    const emergencyRows = emergencyRanges.slice(0, 4);
+    const emergencyColumns = emergencyRanges.slice(4, 9);
     emergencyRows.forEach((row, index) => {
       ['nombre', 'relacion', 'telefono', 'celular'].forEach((suffix, column) => {
         const range = emergencyColumns[column + 1];

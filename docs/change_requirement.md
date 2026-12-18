@@ -507,3 +507,16 @@ El generador carga las coordenadas de los cinco informes `informe_campos_*.md` a
 
 Implementation Status: Implemented (branch F019)
 Manual Test Status: Pending
+
+
+# F020:
+
+## Description:
+
+- En views/form_matricula:
+    - Seccion 'Comprobante de cheques':
+            - Campo 'Monto Total':
+                Sumar los once cheques y llenar ese resultado en este campo
+    - Generacion de documentos PDF.
+        - Una vez generado los documentos, borrar los temporales generados
+ 

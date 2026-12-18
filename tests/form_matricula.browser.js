@@ -449,11 +449,16 @@ window.addEventListener('load', async () => {
     const chequeAmounts = () => chequeRows().map((row) => row.querySelector('[data-cheque="monto"]').value);
     const firstAmount = chequeRows()[0].querySelector('[data-cheque="monto"]');
     firstAmount.value = '260000';
+    firstAmount.dispatchEvent(new Event('input', { bubbles: true }));
+    const totalAmount = document.querySelector('#monto-total');
+    assert(totalAmount.readOnly && totalAmount.value === '$260.000', 'El total debe sumar los montos ingresados');
     firstAmount.dispatchEvent(new FocusEvent('focusout', { bubbles: true }));
     assert(firstAmount.value === '$260.000', 'El monto debe mostrarse en pesos sin decimales');
     firstAmount.dispatchEvent(new FocusEvent('focusin', { bubbles: true }));
     assert(firstAmount.value === '260000', 'El monto debe poder editarse sin separadores');
     firstAmount.value = '260,5';
+    firstAmount.dispatchEvent(new Event('input', { bubbles: true }));
+    assert(!totalAmount.value, 'No se debe mostrar un total parcial con montos inválidos');
     assert(!firstAmount.checkValidity(), 'Los montos decimales deben ser inválidos');
     const beforeInvalidSave = requests.length;
     assert(!await saveForm({ preventDefault() {} }, { generatePdf: true }) &&
@@ -461,11 +466,19 @@ window.addEventListener('load', async () => {
       !requests.slice(beforeInvalidSave).some((request) => request.path === '/api/personas' && request.method === 'POST'),
     'No se deben guardar matrículas ni generar documentos con montos inválidos');
     firstAmount.value = '';
-    const totalAmount = document.querySelector('#monto-total');
-    totalAmount.value = '2860000';
-    totalAmount.dispatchEvent(new FocusEvent('focusout', { bubbles: true }));
-    assert(totalAmount.value === '$2.860.000' && serializeDraft().fields['monto-total'] === '2860000',
-      'El monto total debe mostrarse en pesos y guardarse sin formato en el borrador');
+    firstAmount.dispatchEvent(new Event('input', { bubbles: true }));
+    assert(!totalAmount.value, 'El total debe quedar vacío cuando no hay montos');
+    firstAmount.value = '9007199254740991';
+    firstAmount.dispatchEvent(new Event('input', { bubbles: true }));
+    const secondAmount = chequeRows()[1].querySelector('[data-cheque="monto"]');
+    secondAmount.value = '1';
+    secondAmount.dispatchEvent(new Event('input', { bubbles: true }));
+    assert(!totalAmount.value && !await saveForm({ preventDefault() {} }) &&
+      document.querySelector('#status').textContent.includes('excede el valor permitido'),
+    'No se debe guardar una suma fuera del rango seguro');
+    firstAmount.value = '';
+    secondAmount.value = '';
+    secondAmount.dispatchEvent(new Event('input', { bubbles: true }));
     const repeatAmount = chequeRows()[0].querySelector('[data-cheque-repeat="monto"]');
     const repeatDate = chequeRows()[0].querySelector('[data-cheque-repeat="fecha"]');
     assert(!repeatAmount.closest('.cheque-repeat-option').classList.contains('hidden') &&
@@ -488,6 +501,7 @@ window.addEventListener('load', async () => {
     repeatAmount.dispatchEvent(new Event('change', { bubbles: true }));
     assert(chequeAmounts()[0] === '0' && chequeAmounts().slice(1).every((amount) => amount === '$0'),
       'El monto cero debe poder aplicarse a todos los cheques');
+    assert(totalAmount.value === '$0', 'El total de once cheques de cero debe ser cero');
     chequeRows()[0].querySelector('[data-cheque="monto"]').value = '120000';
     chequeRows()[0].querySelector('[data-cheque="fecha"]').value = '2027-03-05';
     chequeRows()[0].querySelector('[data-cheque="numero_cheque"]').value = '1001';
@@ -496,6 +510,7 @@ window.addEventListener('load', async () => {
     chequeRows()[0].querySelector('[data-cheque="monto"]').dispatchEvent(new Event('input', { bubbles: true }));
     assert(chequeAmounts()[0] === '120000' && chequeAmounts().slice(1).every((amount) => amount === '$120.000') && changeRevision > revisionBeforeApply,
       'Al repetir el monto, editar el primero debe actualizar los once cheques');
+    assert(totalAmount.value === '$1.320.000', 'El total debe actualizarse al repetir el monto');
     chequeRows()[0].querySelector('[data-cheque="fecha"]').value = '2027-03-31';
     repeatDate.checked = true;
     repeatDate.dispatchEvent(new Event('change', { bubbles: true }));
@@ -525,7 +540,10 @@ window.addEventListener('load', async () => {
     repeatAmount.checked = false;
     repeatAmount.dispatchEvent(new Event('change', { bubbles: true }));
     chequeRows()[10].querySelector('[data-cheque="monto"]').value = '80000';
+    chequeRows()[10].querySelector('[data-cheque="monto"]').dispatchEvent(new Event('input', { bubbles: true }));
     chequeRows()[10].querySelector('[data-cheque="monto"]').dispatchEvent(new FocusEvent('focusout', { bubbles: true }));
+    assert(totalAmount.value === '$1.280.000' && serializeDraft().fields['monto-total'] === '1280000',
+      'El total debe actualizarse al cambiar un cheque y guardarse sin formato');
     chequeRows()[10].querySelector('[data-cheque="numero_cheque"]').value = '1011';
     studentCards()[0].querySelector('[data-person="nombre_completo"]').value = 'Estudiante prueba cheques';
     const [firstSigner, secondSigner] = document.querySelectorAll('.person-card');
@@ -566,6 +584,7 @@ window.addEventListener('load', async () => {
     assert(document.querySelector('#titular').value === 'Nombre actualizado', 'Los cambios del firmante deben reflejarse');
     document.querySelector('#email-titular').value = 'personalizado@example.com';
     const chequeDraft = serializeDraft();
+    chequeDraft.fields['monto-total'] = '2860000';
     assert(chequeDraft.cheques.length === 11 &&
       chequeDraft.cheques[0].values.monto === '120000' &&
       chequeDraft.cheques[0].values.numero_cheque === '1001' &&
@@ -581,7 +600,7 @@ window.addEventListener('load', async () => {
       chequeRows()[0].querySelector('[data-cheque="fecha"]').value === '2027-03-05' &&
       chequeRows()[0].querySelector('[data-cheque="observaciones"]').value === 'Primer pago' &&
       chequeRows()[1].querySelector('[data-cheque="monto"]').value === '$120.000' &&
-      document.querySelector('#monto-total').value === '$2.860.000' &&
+      document.querySelector('#monto-total').value === '$1.280.000' &&
       chequeRows()[10].querySelector('[data-cheque="numero_cheque"]').value === '1011',
     'La restauración del borrador debe mantener los meses fijos y los datos de cada cheque');
     const chequeRequestCount = requests.length;
@@ -594,7 +613,7 @@ window.addEventListener('load', async () => {
       savedCheque.body.email_titular_cuenta === 'personalizado@example.com' &&
       savedCheque.body.id_persona_firmante &&
       savedCheque.body.total_cheques === 11 &&
-      savedCheque.body.monto_total === 2860000 &&
+      savedCheque.body.monto_total === 1280000 &&
       savedCheque.body.cheques.length === 11 &&
       savedCheque.body.cheques.map((item) => item.mes).join('|') === expectedChequeMonths &&
       savedCheque.body.cheques[0].monto === 120000 &&
@@ -640,6 +659,7 @@ window.addEventListener('load', async () => {
     'Al cargar un comprobante deben conservarse sus datos históricos');
     assert(chequeRows().length === 11 &&
       chequeRows()[2].querySelector('[data-cheque="monto"]').value === '$35.000' &&
+      totalAmount.value === '$80.000' &&
       chequeRows()[9].querySelector('[data-cheque="fecha"]').value === '2027-12-05' &&
       chequeRows()[9].querySelector('[data-cheque="observaciones"]').value === 'Cierre',
     'Al cargar un comprobante deben mantenerse los datos asociados a cada mes dentro de las once filas');

@@ -4,6 +4,7 @@ El botón **Guardar y generar documentos PDF** guarda primero los datos actuales
 
 El PDF incluye una copia del contrato, el comprobante de matrícula y el comprobante de cheques, seguida por una ficha de matrícula y una ficha de salud para cada estudiante seleccionado. Los datos se imprimen sobre los espacios en blanco de las plantillas; los campos que requieren firma manuscrita permanecen disponibles para impresión.
 La plantilla de contrato tiene cuatro espacios para estudiantes, por lo que la generación permite seleccionar hasta cuatro matrículas a la vez.
+Los documentos y sus capas intermedias se generan en memoria, sin crear archivos temporales.
 
 | Plantilla | Datos incluidos |
 | --- | --- |

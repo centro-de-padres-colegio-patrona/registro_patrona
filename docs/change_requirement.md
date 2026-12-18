@@ -493,3 +493,9 @@ Se corrigieron los informes individuales y el informe consolidado: se retiraron 
 
 Implementation Status: Implemented (branch F018)
 Manual Test Status: Pending
+
+
+# F019:
+
+- Modificar la generacion de documentos de matricula, para que utilicen los informe_campo_*.md ubicados en assets/docs_matricula
+

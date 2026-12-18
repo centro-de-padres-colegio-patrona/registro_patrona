@@ -556,4 +556,3 @@ La serialización y restauración de números de cheque se verifican con una pru
 
 Implementation Status: Implemented (branch F021)
 Manual Test Status: Pending
-        

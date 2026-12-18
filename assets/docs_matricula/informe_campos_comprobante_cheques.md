@@ -44,7 +44,6 @@ Las cajas son las de los guiones impresos; sus alturas no son límites de entrad
 | Teléfono del titular | (257.4, 385.7, 181.5, 12.2) | `C.telefono_titular_cuenta` |
 | Correo del titular | (86.2, 411.0, 352.1, 12.2) | `C.email_titular_cuenta` |
 | Nombre y firma madre, padre o tutor | (118.6, 800.4, 165.1, 12.2) | Firma manuscrita; existe `C.id_persona_firmante`, pero no se imprime. |
-| Firma y timbre del colegio | (327.7, 800.4, 170.6, 12.2) | Firma y timbre manuales. |
 | Fecha | (76.1, 914.3, 115.5, 12.2) | Existe `C.fecha_firma` histórica, pero no se imprime. |
 
 El generador actual concatena cada nombre y curso en una sola cadena, aunque la plantilla dispone de espacios separados.

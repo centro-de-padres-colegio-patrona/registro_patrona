@@ -34,10 +34,7 @@ Archivo: `COMPROBANTE-DE-MATRICULA-2027-La-Florida.pdf`. Una página de **612 ×
 | Estudiante 3 | (65.1, 266.3, 345.4, 13.5) | Nombre y curso del estudiante 3. |
 | Estudiante 4 | (65.1, 288.8, 345.4, 13.5) | Nombre y curso del estudiante 4. |
 | Estudiante 5 | (65.1, 311.2, 345.4, 13.5) | Nombre y curso del estudiante 5; la API limita el lote a cuatro, de modo que esta fila no se utiliza actualmente. |
-| Timbre y firma del colegio | (301.8, 423.4, 137.0, 13.5) | Firma y timbre manuales. |
 | Nombre del apoderado | (148.2, 667.6, 243.3, 13.5) | Persona de `M.comprobante_matricula.id_apoderado`; si falta, `R.nombre_completo`. |
 | Fecha de entrega | (425.4, 667.6, 86.4, 13.5) | `M.comprobante_matricula.fecha_entrega` |
-| Firma del apoderado | (85.0, 694.4, 306.8, 13.5) | Firma manuscrita; no se genera. |
-| Número de folio | (436.9, 694.4, 76.0, 13.5) | `M.comprobante_matricula.folio` |
 
 El generador dibuja las filas de estudiantes cada 30 pt, mientras que los guiones de la plantilla están separados aproximadamente 22.5 pt. También vuelve a imprimir su numeración, por lo que ambos aspectos requieren revisión visual.

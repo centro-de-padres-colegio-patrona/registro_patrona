@@ -66,7 +66,8 @@ Las siguientes cajas corresponden a los guiones impresos. La altura es la del re
 | Responsable: dirección | (318.1, 415.6, 85.0, 11.0) | Composición `address(R)`; la plantilla la solicita si difiere de la del estudiante. |
 | Segundo progenitor: nombre | (182.5, 479.3, 85.0, 11.0) | `P2.nombre_completo` |
 | Segundo progenitor: RUT | (110.6, 496.6, 84.9, 11.0) | `P2.rut` |
-| Segundo progenitor: madre / padre | Opciones impresas junto a `x=361.7..400.3` y `x=402.8..438.1`, `y=496.6..507.6` | `P2.tipo_persona` podría indicar la opción; no se dibuja actualmente. Posición de marca por validar. |
+| Segundo progenitor: madre | (386.9, 496.4, 14.4, 10.5) | Opcional: marcar con X solo una opción si se completan más datos de la sección. `P2.tipo_persona` podría indicar la opción; no se dibuja actualmente. |
+| Segundo progenitor: padre | (424.7, 496.4, 14.4, 10.5) | Opcional: marcar con X solo una opción si se completan más datos de la sección. `P2.tipo_persona` podría indicar la opción; no se dibuja actualmente. |
 | Segundo progenitor: profesión | (255.2, 513.7, 85.1, 11.0) | `P2.profesion_actividad` |
 | Segundo progenitor: lugar de trabajo | (181.0, 531.0, 85.1, 11.0) | `P2.lugar_trabajo` |
 | Segundo progenitor: teléfono de trabajo | (204.4, 548.3, 85.0, 11.0) | `P2.telefono_trabajo` |
@@ -88,11 +89,12 @@ Las siguientes cajas corresponden a los guiones impresos. La altura es la del re
 | Apoderado: teléfono de trabajo | (430.0, 255.1, 89.9, 11.0) | `AS.telefono_trabajo` |
 | Apoderado: dirección | (134.9, 272.4, 120.0, 11.0) | Componentes de `AS.domicilio`, excluyendo comuna; actualmente se usa `address(AS)` en una sola ubicación. |
 | Apoderado: comuna | (309.8, 272.4, 120.1, 11.0) | `AS.domicilio.comuna`; no se dibuja separadamente. |
-| Firma del apoderado | (114.8, 306.9, 120.1, 11.0) | Firma manuscrita; no generada. |
 | Fecha junto a firma del apoderado | (328.3, 306.9, 120.1, 11.0) | No hay un campo específico asociado por el generador; definir la fecha antes de automatizar. |
 | Declaración: nombre | (99.0, 665.7, 192.3, 12.2) | Podría corresponder a `R.nombre_completo`; no se completa actualmente. |
 | Declaración: firma y RUT | (346.0, 665.7, 192.3, 12.2) | Firma manuscrita; `R.rut` podría imprimirse si se decide. No se completa actualmente. |
-| Declaración: padre / madre / tutor legal | Opciones impresas aproximadamente en `x=100..247`, `y=703.3..715.8` | `R.tipo_persona` podría indicar la opción; no se marca actualmente. |
+| Declaración: padre | (126.8, 704.4, 13.0, 10.5) | Marcar con X si firma el padre; no se marca actualmente. |
+| Declaración: madre | (169.3, 704.4, 13.0, 10.5) | Marcar con X si firma la madre; no se marca actualmente. |
+| Declaración: tutor legal | (235.2, 704.4, 13.0, 10.5) | Marcar con X si firma el tutor legal; no se marca actualmente. |
 
 ### Diferencias observadas en la implementación
 

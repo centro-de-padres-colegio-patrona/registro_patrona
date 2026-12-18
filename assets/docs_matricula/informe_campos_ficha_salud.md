@@ -82,8 +82,7 @@ Los detalles de texto de las filas médicas no tienen un rectángulo propio sepa
 | Cobertura Isapre | (85.1, 306.7, 9.5, 14.7) | `F.cobertura_salud`; caja del símbolo impreso. |
 | Cobertura Fonasa | (187.2, 306.7, 9.5, 14.7) | Mismo campo; caja del símbolo impreso. |
 | Nombre del estudiante en declaración | (314.3, 353.1, 195.5, 13.5) | `E.nombre_completo`; puntos impresos. |
-| Curso en declaración | (512.2, 353.1, 83.5, 13.5) | `M.curso`; caja que incluye la etiqueta «Curso», no solo el espacio. Delimitar visualmente antes de usarla. |
-| Firma del apoderado | (152.7, 579.2, 137.1, 13.4) | Firma manuscrita. |
+| Curso en declaración | (538.1, 353.1, 57.6, 13.5) | `M.curso`; puntos impresos después de la etiqueta «Curso». |
 | RUT del firmante | (140.0, 601.6, 148.2, 13.5) | `S.rut` |
 | Fecha: día | (153.0, 624.2, 22.0, 13.4) | Día de `F.fecha_firma` |
 | Fecha: mes | (184.6, 624.2, 22.1, 13.4) | Mes de `F.fecha_firma` |

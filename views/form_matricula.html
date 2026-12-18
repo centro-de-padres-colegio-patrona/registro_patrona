@@ -76,6 +76,7 @@
       cursor: pointer;
     }
     .btn:hover { background: #f0f7ff; }
+    .btn:disabled, .btn:disabled:hover { background: #f4f6f8; border-color: #cbd5e1; color: #94a3b8; cursor: not-allowed; }
     .btn-primary { background: #4A90E2; color: #fff; }
     .btn-primary:hover { background: #357abd; }
     .btn-danger { border-color: #e74c3c; color: #e74c3c; }
@@ -268,9 +269,10 @@
       </section>
 
       <p id="database-status" role="status" aria-live="polite"></p>
+      <p id="pdf-status" role="status" aria-live="polite">Guarde los datos antes de generar los documentos PDF.</p>
       <div class="actions">
         <button type="submit" class="btn btn-primary" id="save-button" disabled>Guardar datos</button>
-        <button type="button" class="btn" id="generate-pdf-button">Generar documentos PDF</button>
+        <button type="button" class="btn" id="generate-pdf-button" disabled aria-describedby="pdf-status">Generar documentos PDF</button>
         <button type="button" class="btn" id="reset-button">Limpiar para nueva matrícula</button>
       </div>
       <section id="generated-documents" class="hidden" aria-label="Documentos PDF generados">
@@ -402,6 +404,8 @@
     let studentCardSequence = 0;
     let changeRevision = 0;
     let savedFormSnapshot = null;
+    let savingForm = false;
+    let generatingDocuments = false;
     let generatedPdfDocuments = [];
     let consolidatedPdfDocument = null;
     let draftTimer = null;
@@ -701,7 +705,17 @@
 
     function updateSaveButton() {
       const currentSnapshot = JSON.stringify(serializeDraft());
-      $('#save-button').disabled = currentSnapshot === savedFormSnapshot;
+      const dirty = currentSnapshot !== savedFormSnapshot;
+      $('#save-button').disabled = savingForm || !dirty;
+      const ids = studentCards().map((card) => card.dataset.matriculaId);
+      let message = 'Listo para generar los documentos PDF.';
+      if (savingForm) message = 'Guardando datos en la base de datos...';
+      else if (generatingDocuments) message = 'Generando documentos PDF...';
+      else if (dirty || !ids.length || ids.some((id) => !id)) message = 'Guarde los datos antes de generar los documentos PDF.';
+      else if (ids.length > 4) message = 'Las plantillas admiten hasta 4 estudiantes por documento.';
+      $('#generate-pdf-button').disabled = savingForm || generatingDocuments || dirty ||
+        !ids.length || ids.some((id) => !id) || ids.length > 4;
+      $('#pdf-status').textContent = message;
     }
 
     function setDatabaseStatus(message) {
@@ -1173,7 +1187,7 @@
           )),
         ])));
         ensureDefaultPersonCards();
-        restoreChequeRows(draft.cheques || []);
+        restoreChequeRows(Array.isArray(draft.cheques) ? draft.cheques : loadedCheque?.cheques || []);
         studentCards().forEach((card) => {
           if (!studentValue(card, 'contrato-firma')) studentField(card, 'contrato-firma').value = todayLocalDate();
           if (!studentValue(card, 'fecha-firma-salud')) studentField(card, 'fecha-firma-salud').value = todayLocalDate();
@@ -1647,6 +1661,7 @@
         new Set(String(parent.dataset.personId) === String(record.id_responsable_legal) ? [card.dataset.key] : []),
       ])));
       ensureDefaultPersonCards();
+      $('#select-matricula').value = String(id);
       saveFormBaseline();
       showStatus('');
     }
@@ -1668,6 +1683,8 @@
       }
       clearTimeout(draftTimer);
       const savingRevision = changeRevision;
+      savingForm = true;
+      updateSaveButton();
       showStatus('Guardando matrícula...');
       setDatabaseStatus('Guardando datos en la base de datos...');
       $('#matricula-form').inert = true;
@@ -1736,7 +1753,7 @@
             personas_con_quien_vive: collectList(studentField(card, 'convivientes-list').id, 'conviviente'),
             contactos_emergencia: collectList(studentField(card, 'contactos-list').id, 'contacto'),
             id_responsable_legal: guardians[0] ? savedPeople.get(guardians[0].dataset.key)?._id : null,
-            id_segundo_progenitor: roleId('segundo_progenitor'),
+            id_segundo_progenitor: personIdForRole('segundo_progenitor', savedPeople),
             id_apoderado_suplente: roleId('apoderado_suplente'),
             contrato: {
               fecha_firma: studentDateValue(card, 'contrato-firma'),
@@ -1821,6 +1838,7 @@
         return false;
       } finally {
         $('#matricula-form').inert = false;
+        savingForm = false;
         updateSaveButton();
       }
     }
@@ -1862,6 +1880,7 @@
     }
 
     async function generateDocuments() {
+      if (savingForm || generatingDocuments) return false;
       if (JSON.stringify(serializeDraft()) !== savedFormSnapshot) {
         showStatus('Guarde los cambios antes de generar los documentos PDF.', 'error');
         return false;
@@ -1876,7 +1895,8 @@
         return false;
       }
 
-      $('#generate-pdf-button').disabled = true;
+      generatingDocuments = true;
+      updateSaveButton();
       $('#matricula-form').inert = true;
       showStatus('Generando documentos PDF...');
       try {
@@ -1910,7 +1930,8 @@
         return false;
       } finally {
         $('#matricula-form').inert = false;
-        $('#generate-pdf-button').disabled = false;
+        generatingDocuments = false;
+        updateSaveButton();
       }
     }
 

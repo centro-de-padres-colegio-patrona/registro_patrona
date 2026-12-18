@@ -546,4 +546,14 @@ Manual Test Status: Pending
                 - La seccion segundo progenitor esta incompleta, siendo que los datos existen en BD
             - Datos mal compaginados:
                 El numero celular del padre y madre aparecen en la primera hoja del contrato superpuesto sobre el texto 'I DATOS DEL ESTUDIANTE' y 'JARDÍN O COLEGIO DE PROCEDENCIA', respectivamente y especificamente sobre 'I DATOS' y 'JARDIN'. Corregir
+
+## Solución
+Se corrige la geometría de los contactos de emergencia en la ficha de matrícula y se guarda el segundo progenitor aunque sea distinto del apoderado. Las fechas del contrato usan la fecha de generación en UTC.
+
+El botón de generación informa su estado y permanece deshabilitado durante el guardado, la generación o mientras existan cambios pendientes. Al abrir directamente una matrícula se conserva su selección en el borrador; los borradores antiguos sin lista de cheques recuperan la lista guardada.
+
+La serialización y restauración de números de cheque se verifican con una prueba de navegador; la persistencia contra la base de datos de producción requiere validación manual.
+
+Implementation Status: Implemented (branch F021)
+Manual Test Status: Pending
         

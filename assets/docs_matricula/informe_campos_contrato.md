@@ -31,7 +31,7 @@ Archivo: `CONTRATO-MATRICULA-2027-La-Florida.pdf`. Cuatro páginas de **612 × 7
 
 | Espacio | Rectángulo `(x, y, ancho, alto)` | Origen |
 |---|---:|---|
-| Fecha del contrato | (120.0, 155.8, 122.4, 11.1) | `M.contrato.fecha_firma`; el generador usa la fecha actual si falta. |
+| Fecha del contrato | (120.0, 155.8, 122.4, 11.1) | Fecha de generación del documento, en UTC. |
 | Nombre del responsable | (99.2, 213.2, 122.2, 11.1) | `R.nombre_completo` |
 | Calidad | (361.7, 213.2, 84.3, 11.1) | `R.tipo_persona` es una fuente candidata; confirmar la forma de completarlo. |
 | Profesión u oficio | (48.2, 236.3, 122.2, 11.1) | `R.profesion_actividad` |
@@ -60,10 +60,10 @@ Las páginas 2 y 3 contienen texto y valores preimpresos; no se identificaron es
 | Nombre | (161.3, 518.5, 161.1, 11.1) | Candidato: `R.nombre_completo`; actualmente no se imprime. |
 | Cédula de identidad | (156.2, 530.5, 105.6, 11.1) | Candidato: `R.rut`; actualmente no se imprime. |
 | Correo electrónico | (208.5, 554.5, 105.6, 11.1) | Candidato: `R.email`; actualmente no se imprime. |
-| Fecha: día | (98.1, 590.5, 27.9, 11.1) | Candidato: día de `M.contrato.fecha_firma`; actualmente no se imprime. |
-| Fecha: mes | (142.5, 590.5, 77.8, 11.1) | Candidato: mes de `M.contrato.fecha_firma`; actualmente no se imprime. |
-| Fecha: año, después de «20» | (245.3, 590.5, 22.2, 11.1) | Candidato: últimos dos dígitos del año de `M.contrato.fecha_firma`; actualmente no se imprime. |
+| Fecha: día | (98.1, 590.5, 27.9, 11.1) | Día de la fecha de generación. |
+| Fecha: mes | (142.5, 590.5, 77.8, 11.1) | Mes de la fecha de generación. |
+| Fecha: año, después de «20» | (245.3, 590.5, 22.2, 11.1) | Últimos dos dígitos del año de generación. |
 
 ### Diferencias observadas en la implementación
 
-El generador solo escribe en la primera página. Las posiciones actuales de profesión, calle, número, casa, departamento y comuna no corresponden a los guiones medidos para esos datos. Los espacios de calidad, firma y datos de la página 4 requieren una decisión sobre cómo completarlos; las firmas y la huella no deben asumirse como datos automáticamente disponibles.
+El generador completa los datos disponibles de las páginas 1 y 4. Las firmas y la huella permanecen manuscritas.

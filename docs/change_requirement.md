@@ -556,3 +556,17 @@ La serialización y restauración de números de cheque se verifican con una pru
 
 Implementation Status: Implemented (branch F021)
 Manual Test Status: Pending
+
+
+# F021b:
+
+## Descripcion:
+
+- documento-ficha-matricula:
+    - En la seccion 'PERSONA RESPONSABLE DEL ESTUDIANTE ANTE EL COLEGIO'
+        - Falta incluir la informacion de 'N° CELULAR' del responsable ante el colegio
+    - En la seccion 'SEGUNDO PROGENITOR'
+        - Falta incluir la informacion de 'N° CELULAR' del segundo progenitor
+- documento-ficha-salud:
+    - En la seccion 'Firma del Apoderado':
+        - En 'Fecha', debe ser la fecha de impresion del documentos.

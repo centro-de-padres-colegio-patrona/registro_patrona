@@ -455,3 +455,34 @@ Manual Test Status: Pending
 ## Description: 
 
 - Se agregan los informes de campos, que parametrizan los campos a completar en cada documento
+
+
+# F018: pequenas correcciones al informe de campos
+
+## Descripcion:
+Se necesita corregir algunos campos de los informes de campo ubicados en assets/docs/informe_campos_*.md
+
+- informe_campos_comprobante_cheques.md:
+    - Eliminar 'Firma y timbre del colegio'
+
+- informe_campos_comprobante_matricula.md:
+    - Eliminar 'Timbre y firma del colegio'
+    - Eliminar 'Firma del apoderado'
+    - Eliminar 'Número de folio'
+
+- informe_campos_contrato.md:
+    - los campos 'Calidad, primer tramo' y 'Calidad, segundo tramo', deben mergearse en uno solo que ocupe el espacio de ambos.
+    - Eliminar 'Firma madre, padre o tutor', 'Firma representante legal del colegio', 'Huella, borde exterior del recuadro'
+
+- informe_campos_ficha_matricula.md:
+    - En 'Segundo progenitor: madre / padre', separar en 'Segundo progenitor: madre', y 'Segundo progenitor: padre', y el campo es opcional, es decir, se marca con X por uno solo, en el caso que se completen mas datos de la seccion.
+    - Eliminar 'Firma del apoderado'.
+    - Separar 'Declaración: padre / madre / tutor legal' en tres: 
+        'Declaración: padre'
+        'Declaración: madre'
+        'Declaración: tutor legal'
+        y son opciones que se marcan con 'X'
+
+- informe_campos_ficha_salud.md:
+    - Eliminar 'Firma del apoderado'
+    - En 'Curso en declaración', el texto 'Curso' debe quedar fuera, por lo tanto la coordenada x debe desplazarse hacia la derecha para dejar fuera el texto.

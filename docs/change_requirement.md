@@ -460,7 +460,7 @@ Manual Test Status: Pending
 # F018: pequenas correcciones al informe de campos
 
 ## Descripcion:
-Se necesita corregir algunos campos de los informes de campo ubicados en assets/docs/informe_campos_*.md
+Se necesita corregir algunos campos de los informes de campo ubicados en assets/docs_matricula/informe_campos_*.md
 
 - informe_campos_comprobante_cheques.md:
     - Eliminar 'Firma y timbre del colegio'
@@ -486,3 +486,10 @@ Se necesita corregir algunos campos de los informes de campo ubicados en assets/
 - informe_campos_ficha_salud.md:
     - Eliminar 'Firma del apoderado'
     - En 'Curso en declaración', el texto 'Curso' debe quedar fuera, por lo tanto la coordenada x debe desplazarse hacia la derecha para dejar fuera el texto.
+
+## Solución
+
+Se corrigieron los informes individuales y el informe consolidado: se retiraron los campos indicados, se unificó «Calidad» y se separaron las opciones de parentesco con sus rectángulos de marca. El segundo progenitor es opcional; si se completa su sección, se marca solo una opción. El rectángulo de curso comienza después de la etiqueta impresa. Estas correcciones no modifican el generador de documentos.
+
+Implementation Status: Implemented (branch F018)
+Manual Test Status: Pending

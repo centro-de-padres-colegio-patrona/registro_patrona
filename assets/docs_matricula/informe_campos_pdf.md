@@ -43,8 +43,7 @@ Archivo: `CONTRATO-MATRICULA-2027-La-Florida.pdf`. Cuatro páginas de **612 × 7
 |---|---:|---|
 | Fecha del contrato | (120.0, 155.8, 122.4, 11.1) | `M.contrato.fecha_firma`; el generador usa la fecha actual si falta. |
 | Nombre del responsable | (99.2, 213.2, 122.2, 11.1) | `R.nombre_completo` |
-| Calidad, primer tramo | (361.7, 213.2, 50.0, 11.1) | `R.tipo_persona` es una fuente candidata; confirmar la forma de completarlo. |
-| Calidad, segundo tramo | (423.8, 213.2, 22.2, 11.1) | La interpretación exacta de este tramo no está determinada. |
+| Calidad | (361.7, 213.2, 84.3, 11.1) | `R.tipo_persona` es una fuente candidata; confirmar la forma de completarlo. |
 | Profesión u oficio | (48.2, 236.3, 122.2, 11.1) | `R.profesion_actividad` |
 | RUT | (202.1, 236.3, 122.2, 11.1) | `R.rut` |
 | Calle | (444.2, 236.3, 122.3, 11.1) | `R.domicilio.calle` |
@@ -68,9 +67,6 @@ Las páginas 2 y 3 contienen texto y valores preimpresos; no se identificaron es
 
 | Espacio | Rectángulo `(x, y, ancho, alto)` | Origen |
 |---|---:|---|
-| Firma madre, padre o tutor | (132.7, 434.5, 138.8, 11.1) | Firma manuscrita; no se genera. |
-| Firma representante legal del colegio | (384.6, 434.5, 133.4, 11.1) | Firma manuscrita; no se genera. |
-| Huella, borde exterior del recuadro | (51.5, 389.6, 55.4, 88.4) | Huella manual; no se genera. Es un borde vectorial, no un guion. |
 | Nombre | (161.3, 518.5, 161.1, 11.1) | Candidato: `R.nombre_completo`; actualmente no se imprime. |
 | Cédula de identidad | (156.2, 530.5, 105.6, 11.1) | Candidato: `R.rut`; actualmente no se imprime. |
 | Correo electrónico | (208.5, 554.5, 105.6, 11.1) | Candidato: `R.email`; actualmente no se imprime. |
@@ -93,11 +89,8 @@ Archivo: `COMPROBANTE-DE-MATRICULA-2027-La-Florida.pdf`. Una página de **612 ×
 | Estudiante 3 | (65.1, 266.3, 345.4, 13.5) | Nombre y curso del estudiante 3. |
 | Estudiante 4 | (65.1, 288.8, 345.4, 13.5) | Nombre y curso del estudiante 4. |
 | Estudiante 5 | (65.1, 311.2, 345.4, 13.5) | Nombre y curso del estudiante 5; la API limita el lote a cuatro, de modo que esta fila no se utiliza actualmente. |
-| Timbre y firma del colegio | (301.8, 423.4, 137.0, 13.5) | Firma y timbre manuales. |
 | Nombre del apoderado | (148.2, 667.6, 243.3, 13.5) | Persona de `M.comprobante_matricula.id_apoderado`; si falta, `R.nombre_completo`. |
 | Fecha de entrega | (425.4, 667.6, 86.4, 13.5) | `M.comprobante_matricula.fecha_entrega` |
-| Firma del apoderado | (85.0, 694.4, 306.8, 13.5) | Firma manuscrita; no se genera. |
-| Número de folio | (436.9, 694.4, 76.0, 13.5) | `M.comprobante_matricula.folio` |
 
 El generador dibuja las filas de estudiantes cada 30 pt, mientras que los guiones de la plantilla están separados aproximadamente 22.5 pt. También vuelve a imprimir su numeración, por lo que ambos aspectos requieren revisión visual.
 
@@ -144,7 +137,8 @@ Las siguientes cajas corresponden a los guiones impresos. La altura es la del re
 | Responsable: dirección | (318.1, 415.6, 85.0, 11.0) | Composición `address(R)`; la plantilla la solicita si difiere de la del estudiante. |
 | Segundo progenitor: nombre | (182.5, 479.3, 85.0, 11.0) | `P2.nombre_completo` |
 | Segundo progenitor: RUT | (110.6, 496.6, 84.9, 11.0) | `P2.rut` |
-| Segundo progenitor: madre / padre | Opciones impresas junto a `x=361.7..400.3` y `x=402.8..438.1`, `y=496.6..507.6` | `P2.tipo_persona` podría indicar la opción; no se dibuja actualmente. Posición de marca por validar. |
+| Segundo progenitor: madre | (386.9, 496.4, 14.4, 10.5) | Opcional: marcar con X solo una opción si se completan más datos de la sección. `P2.tipo_persona` podría indicar la opción; no se dibuja actualmente. |
+| Segundo progenitor: padre | (424.7, 496.4, 14.4, 10.5) | Opcional: marcar con X solo una opción si se completan más datos de la sección. `P2.tipo_persona` podría indicar la opción; no se dibuja actualmente. |
 | Segundo progenitor: profesión | (255.2, 513.7, 85.1, 11.0) | `P2.profesion_actividad` |
 | Segundo progenitor: lugar de trabajo | (181.0, 531.0, 85.1, 11.0) | `P2.lugar_trabajo` |
 | Segundo progenitor: teléfono de trabajo | (204.4, 548.3, 85.0, 11.0) | `P2.telefono_trabajo` |
@@ -166,11 +160,12 @@ Las siguientes cajas corresponden a los guiones impresos. La altura es la del re
 | Apoderado: teléfono de trabajo | (430.0, 255.1, 89.9, 11.0) | `AS.telefono_trabajo` |
 | Apoderado: dirección | (134.9, 272.4, 120.0, 11.0) | Componentes de `AS.domicilio`, excluyendo comuna; actualmente se usa `address(AS)` en una sola ubicación. |
 | Apoderado: comuna | (309.8, 272.4, 120.1, 11.0) | `AS.domicilio.comuna`; no se dibuja separadamente. |
-| Firma del apoderado | (114.8, 306.9, 120.1, 11.0) | Firma manuscrita; no generada. |
 | Fecha junto a firma del apoderado | (328.3, 306.9, 120.1, 11.0) | No hay un campo específico asociado por el generador; definir la fecha antes de automatizar. |
 | Declaración: nombre | (99.0, 665.7, 192.3, 12.2) | Podría corresponder a `R.nombre_completo`; no se completa actualmente. |
 | Declaración: firma y RUT | (346.0, 665.7, 192.3, 12.2) | Firma manuscrita; `R.rut` podría imprimirse si se decide. No se completa actualmente. |
-| Declaración: padre / madre / tutor legal | Opciones impresas aproximadamente en `x=100..247`, `y=703.3..715.8` | `R.tipo_persona` podría indicar la opción; no se marca actualmente. |
+| Declaración: padre | (126.8, 704.4, 13.0, 10.5) | Marcar con X si firma el padre; no se marca actualmente. |
+| Declaración: madre | (169.3, 704.4, 13.0, 10.5) | Marcar con X si firma la madre; no se marca actualmente. |
+| Declaración: tutor legal | (235.2, 704.4, 13.0, 10.5) | Marcar con X si firma el tutor legal; no se marca actualmente. |
 
 ### Diferencias observadas en la implementación
 
@@ -199,7 +194,6 @@ Las cajas son las de los guiones impresos; sus alturas no son límites de entrad
 | Teléfono del titular | (257.4, 385.7, 181.5, 12.2) | `C.telefono_titular_cuenta` |
 | Correo del titular | (86.2, 411.0, 352.1, 12.2) | `C.email_titular_cuenta` |
 | Nombre y firma madre, padre o tutor | (118.6, 800.4, 165.1, 12.2) | Firma manuscrita; existe `C.id_persona_firmante`, pero no se imprime. |
-| Firma y timbre del colegio | (327.7, 800.4, 170.6, 12.2) | Firma y timbre manuales. |
 | Fecha | (76.1, 914.3, 115.5, 12.2) | Existe `C.fecha_firma` histórica, pero no se imprime. |
 
 El generador actual concatena cada nombre y curso en una sola cadena, aunque la plantilla dispone de espacios separados.
@@ -283,8 +277,7 @@ Los detalles de texto de las filas médicas no tienen un rectángulo propio sepa
 | Cobertura Isapre | (85.1, 306.7, 9.5, 14.7) | `F.cobertura_salud`; caja del símbolo impreso. |
 | Cobertura Fonasa | (187.2, 306.7, 9.5, 14.7) | Mismo campo; caja del símbolo impreso. |
 | Nombre del estudiante en declaración | (314.3, 353.1, 195.5, 13.5) | `E.nombre_completo`; puntos impresos. |
-| Curso en declaración | (512.2, 353.1, 83.5, 13.5) | `M.curso`; caja que incluye la etiqueta «Curso», no solo el espacio. Delimitar visualmente antes de usarla. |
-| Firma del apoderado | (152.7, 579.2, 137.1, 13.4) | Firma manuscrita. |
+| Curso en declaración | (538.1, 353.1, 57.6, 13.5) | `M.curso`; puntos impresos después de la etiqueta «Curso». |
 | RUT del firmante | (140.0, 601.6, 148.2, 13.5) | `S.rut` |
 | Fecha: día | (153.0, 624.2, 22.0, 13.4) | Día de `F.fecha_firma` |
 | Fecha: mes | (184.6, 624.2, 22.1, 13.4) | Mes de `F.fecha_firma` |

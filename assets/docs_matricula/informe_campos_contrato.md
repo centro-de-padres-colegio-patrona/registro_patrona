@@ -33,8 +33,7 @@ Archivo: `CONTRATO-MATRICULA-2027-La-Florida.pdf`. Cuatro páginas de **612 × 7
 |---|---:|---|
 | Fecha del contrato | (120.0, 155.8, 122.4, 11.1) | `M.contrato.fecha_firma`; el generador usa la fecha actual si falta. |
 | Nombre del responsable | (99.2, 213.2, 122.2, 11.1) | `R.nombre_completo` |
-| Calidad, primer tramo | (361.7, 213.2, 50.0, 11.1) | `R.tipo_persona` es una fuente candidata; confirmar la forma de completarlo. |
-| Calidad, segundo tramo | (423.8, 213.2, 22.2, 11.1) | La interpretación exacta de este tramo no está determinada. |
+| Calidad | (361.7, 213.2, 84.3, 11.1) | `R.tipo_persona` es una fuente candidata; confirmar la forma de completarlo. |
 | Profesión u oficio | (48.2, 236.3, 122.2, 11.1) | `R.profesion_actividad` |
 | RUT | (202.1, 236.3, 122.2, 11.1) | `R.rut` |
 | Calle | (444.2, 236.3, 122.3, 11.1) | `R.domicilio.calle` |
@@ -58,9 +57,6 @@ Las páginas 2 y 3 contienen texto y valores preimpresos; no se identificaron es
 
 | Espacio | Rectángulo `(x, y, ancho, alto)` | Origen |
 |---|---:|---|
-| Firma madre, padre o tutor | (132.7, 434.5, 138.8, 11.1) | Firma manuscrita; no se genera. |
-| Firma representante legal del colegio | (384.6, 434.5, 133.4, 11.1) | Firma manuscrita; no se genera. |
-| Huella, borde exterior del recuadro | (51.5, 389.6, 55.4, 88.4) | Huella manual; no se genera. Es un borde vectorial, no un guion. |
 | Nombre | (161.3, 518.5, 161.1, 11.1) | Candidato: `R.nombre_completo`; actualmente no se imprime. |
 | Cédula de identidad | (156.2, 530.5, 105.6, 11.1) | Candidato: `R.rut`; actualmente no se imprime. |
 | Correo electrónico | (208.5, 554.5, 105.6, 11.1) | Candidato: `R.email`; actualmente no se imprime. |

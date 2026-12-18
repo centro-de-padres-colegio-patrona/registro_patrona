@@ -76,6 +76,7 @@ test('carga la geometría de los informes Markdown para campos y tablas especial
 });
 
 test('imprime la fecha de generación y los contactos y progenitor en sus campos', async (t) => {
+  t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-03-05T12:00:00Z') });
   const drawn = [];
   const originalDrawText = PDFPage.prototype.drawText;
   t.mock.method(PDFPage.prototype, 'drawText', function (value, options) {
@@ -101,7 +102,7 @@ test('imprime la fecha de generación y los contactos y progenitor en sus campos
           nombre_completo: 'Contacto prueba', relacion: 'abuelo', telefono: '12345', celular: '67890',
         }],
       },
-      ficha: {},
+      ficha: { fecha_firma: '2001-01-01T00:00:00Z' },
     }],
     cheque: { alumnos: [], cheques: [] },
   });
@@ -118,6 +119,9 @@ test('imprime la fecha de generación y los contactos y progenitor en sus campos
   assert(at('Arquitecto prueba', 255.2, 513.7));
   assert(at('911111111', 143, 346.6));
   assert(at('922222222', 129.2, 565.6));
+  assert(at(day, 153, 624.2));
+  assert(at('03', 184.6, 624.2));
+  assert(at(year, 216.2, 624.2));
 });
 
 test('completa campos adicionales descritos en los informes sin coordenadas fijas en el generador', async () => {

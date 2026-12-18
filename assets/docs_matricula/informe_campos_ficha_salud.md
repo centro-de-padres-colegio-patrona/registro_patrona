@@ -84,9 +84,9 @@ Los detalles de texto de las filas médicas no tienen un rectángulo propio sepa
 | Nombre del estudiante en declaración | (314.3, 353.1, 195.5, 13.5) | `E.nombre_completo`; puntos impresos. |
 | Curso en declaración | (538.1, 353.1, 57.6, 13.5) | `M.curso`; puntos impresos después de la etiqueta «Curso». |
 | RUT del firmante | (140.0, 601.6, 148.2, 13.5) | `S.rut` |
-| Fecha: día | (153.0, 624.2, 22.0, 13.4) | Día de `F.fecha_firma` |
-| Fecha: mes | (184.6, 624.2, 22.1, 13.4) | Mes de `F.fecha_firma` |
-| Fecha: año | (216.2, 624.2, 33.0, 13.4) | Año de `F.fecha_firma` |
+| Fecha: día | (153.0, 624.2, 22.0, 13.4) | Día de generación del documento en UTC |
+| Fecha: mes | (184.6, 624.2, 22.1, 13.4) | Mes de generación del documento en UTC |
+| Fecha: año | (216.2, 624.2, 33.0, 13.4) | Año de generación del documento en UTC |
 
 La declaración de veracidad, el uso en emergencia y la autorización deportiva figuran como texto preimpreso, sin casillas independientes. En la base existen los booleanos `F.declaracion_veracidad`, `F.autoriza_uso_en_emergencia`, `F.certifica_aptitud_educacion_fisica` y `F.autoriza_actividades_deportivas`, pero el generador no los utiliza al dibujar la plantilla.
 

@@ -247,7 +247,7 @@ function applyFichaMatricula(pdf, font, {
   }
 }
 
-function applyFichaSalud(pdf, font, { student, matricula, ficha, guardian, signer }, fields) {
+function applyFichaSalud(pdf, font, { student, matricula, ficha, guardian, signer, generationDate }, fields) {
   const conditions = ficha.condiciones_medicas || {};
   const healthSigner = signer || guardian;
   const birth = dateParts(student.fecha_nacimiento);
@@ -304,7 +304,7 @@ function applyFichaSalud(pdf, font, { student, matricula, ficha, guardian, signe
   drawField(pdf, font, fields, 2, 'Nombre del estudiante en declaración', student.nombre_completo);
   drawField(pdf, font, fields, 2, 'Curso en declaración', matricula.curso);
   drawField(pdf, font, fields, 2, 'RUT del firmante', healthSigner?.rut);
-  const signatureDate = dateParts(ficha.fecha_firma);
+  const signatureDate = dateParts(generationDate);
   drawField(pdf, font, fields, 2, 'Fecha: día', signatureDate.day);
   drawField(pdf, font, fields, 2, 'Fecha: mes', signatureDate.month);
   drawField(pdf, font, fields, 2, 'Fecha: año', signatureDate.year);
@@ -388,7 +388,7 @@ async function generateEnrollmentDocuments({ records, cheque }) {
       slug: `ficha-salud-${studentNumber}`,
       name: `Ficha de salud - ${studentName}`,
       apply: applyFichaSalud,
-      data: record,
+      data: { ...record, generationDate },
       fields: fields.fichaSalud,
     }));
   }
